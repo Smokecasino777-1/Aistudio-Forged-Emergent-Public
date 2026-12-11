@@ -25,5 +25,7 @@ local.properties
 *.p12
 *.jks
 *secret*.json
+!app/google-services.json
+!google-services.json
 debug.keystore
 *-debug.log
