@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — AiForge</title>
+  <meta name="description" content="Privacy Policy for AiForge: data collected, third-party AI processing (Google Gemini, Imagen, Veo, Lyria, NVIDIA, Hugging Face), billing, storage, and user deletion rights." />
+  <link rel="icon" type="image/webp" href="/assets/aistudio/ic_launcher_20a6e866.webp" />
+  <style>
+    :root {
+      --bg: #040914;
+      --bg-card: rgba(10, 18, 36, 0.88);
+      --cyan: #00e5ff;
+      --cyan-glow: rgba(0, 229, 255, 0.28);
+      --magenta: #f43f5e;
+      --purple: #8b5cf6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --text: #f0fdf4;
+      --text-muted: #94a3b8;
+      --border: rgba(0, 229, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.7;
+      background-image: 
+        radial-gradient(circle at 10% 15%, rgba(0, 229, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 70%, rgba(244, 63, 94, 0.07) 0%, transparent 45%),
+        linear-gradient(180deg, #02060d 0%, #040914 50%, #02050c 100%);
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Nav */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 9, 20, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, #ffffff 40%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--cyan);
+      color: #040914;
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    /* Policy Header */
+    .policy-header {
+      padding: 48px 0 32px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 36px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(30px, 4.5vw, 42px);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 30%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .meta-line {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Content Sections */
+    .policy-content {
+      padding-bottom: 64px;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .section-card h2 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+    }
+
+    .section-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: rgba(0, 229, 255, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 13px;
+      font-family: ui-monospace, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 12px 0 16px 20px;
+      color: #cbd5e1;
+      font-size: 15px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    strong {
+      color: #fff;
+    }
+
+    .highlight-box {
+      background: rgba(0, 229, 255, 0.07);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 14px;
+      color: #e0f2fe;
+    }
+
+    .danger-box {
+      background: rgba(244, 63, 94, 0.08);
+      border-left: 3px solid var(--magenta);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 14px;
+      color: #ffe4e6;
+    }
+
+    .contact-card {
+      background: linear-gradient(135deg, rgba(10, 20, 44, 0.95), rgba(4, 9, 20, 0.95));
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 28px;
+      text-align: center;
+      margin-top: 36px;
+      box-shadow: 0 0 24px var(--cyan-glow);
+    }
+
+    .contact-email {
+      display: inline-block;
+      margin-top: 14px;
+      font-family: ui-monospace, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--cyan);
+      text-decoration: none;
+      background: rgba(0, 229, 255, 0.1);
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      transition: all 0.2s ease;
+    }
+
+    .contact-email:hover {
+      background: var(--cyan);
+      color: #040914;
+      box-shadow: 0 0 16px var(--cyan-glow);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: #02060f;
+      padding: 32px 0;
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav>
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <img src="/assets/aistudio/ic_launcher_20a6e866.webp" alt="AiForge Logo" class="brand-logo" />
+        <span class="brand-title">AiForge</span>
+      </a>
+      <a href="/" class="back-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back to Home
+      </a>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="container policy-header">
+    <div class="badge">GOOGLE PLAY & PRIVACY COMPLIANT</div>
+    <h1>Privacy Policy</h1>
+    <div class="meta-line">
+      Effective Date: November 25, 2026 • Application: AiForge (com.aistudio.aiforge.vxpt)
+    </div>
+  </header>
+
+  <!-- Policy Body -->
+  <main class="container policy-content">
+    
+    <!-- 1. Introduction -->
+    <div class="section-card">
+      <h2><span class="section-num">01</span> Overview & Core Commitment</h2>
+      <p>
+        AiForge ("we", "our", or "the app") provides a creative generative studio for images, cinematic videos, 
+        parametric 3D CAD meshes, and dynamic music. We value your privacy and practice strict data minimization.
+      </p>
+      <div class="highlight-box">
+        <strong>Core Principle:</strong> Your prompts and creations belong to you. We do not sell your personal data, 
+        we never inject advertising trackers, and you can request complete deletion of your account and data at any time.
+      </div>
+    </div>
+
+    <!-- 2. Data Collected -->
+    <div class="section-card">
+      <h2><span class="section-num">02</span> Data We Collect</h2>
+      <p>We collect and process only the minimal information required to deliver AI generation and account features:</p>
+      <ul>
+        <li>
+          <strong>Account Email & Identity:</strong> When you sign in using Google Sign-In, your account email address, 
+          display name, and unique user identifier (UID) are managed via <strong>Firebase Authentication</strong>. 
+          This authenticates your requests and grants access to your generation history and credit allowances.
+        </li>
+        <li>
+          <strong>Prompts & Synthesis Inputs:</strong> Text prompts, style selections, dimensional parameters, aspect ratios, 
+          and reference photos you submit for AI generation.
+        </li>
+        <li>
+          <strong>Technical Diagnostics:</strong> Minimal crash logs, app version, and operating system version to troubleshoot 
+          network errors and maintain high service availability.
+        </li>
+      </ul>
+    </div>
+
+    <!-- 3. AI Processing & Third-Party Providers -->
+    <div class="section-card">
+      <h2><span class="section-num">03</span> Third-Party AI Processors & Data Routing</h2>
+      <p>
+        To provide state-of-the-art generative capabilities, user prompts, configuration parameters, and reference assets 
+        are processed through our secure server-side Google Cloud Functions architecture (project <code>aiforge-15b38</code>) 
+        and routed to the following industry-leading AI foundation model providers:
+      </p>
+      <ul>
+        <li>
+          <strong>Google AI / Gemini / Imagen / Veo / Lyria:</strong>
+          <ul>
+            <li><strong>Gemini 2.5 Flash / Gemini 2.0:</strong> Multimodal prompt understanding, code synthesis, and structured 3D CAD design.</li>
+            <li><strong>Imagen 4.0 / Imagen 3.0:</strong> High-resolution text-to-image and photorealistic concept art generation.</li>
+            <li><strong>Veo 3.0 / Veo 2.0:</strong> Cinematic prompt-to-video synthesis and camera motion path rendering.</li>
+            <li><strong>Lyria Engine:</strong> Real-time dynamic music and multi-genre audio soundtrack composition.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>NVIDIA Cloud AI:</strong> Mistral Large and Nemotron multimodal models for advanced creative direction and conversational AI.
+        </li>
+        <li>
+          <strong>Hugging Face:</strong> Procedural text-to-3D mesh models (such as Shap-E and LGM) for parametric 3D STL generation.
+        </li>
+      </ul>
+      <p>
+        Upstream AI providers receive only the specific prompt or reference asset necessary to generate your requested output. 
+        Requests are authenticated with our secure server credentials and do not include your billing or financial details.
+      </p>
+    </div>
+
+    <!-- 4. Purchases & Billing -->
+    <div class="section-card">
+      <h2><span class="section-num">04</span> In-App Purchases & Billing</h2>
+      <p>
+        All monetary transactions, Pro subscription plans, and token top-ups are processed exclusively through:
+      </p>
+      <ul>
+        <li><strong>Google Play Billing</strong> (for Android in-app purchases and subscriptions)</li>
+        <li><strong>RevenueCat</strong> (for receipt verification, purchase entitlement synchronization, and subscription lifecycle management)</li>
+      </ul>
+      <p>
+        AiForge <strong>never collects, stores, or accesses</strong> your raw credit card numbers, debit cards, bank credentials, 
+        or billing street addresses. All financial transactions are governed by Google Play's Terms of Service and Privacy Policy.
+      </p>
+    </div>
+
+    <!-- 5. Storage: Supabase & Local Sandboxing -->
+    <div class="section-card">
+      <h2><span class="section-num">05</span> Data Storage & Cloud Synchronization</h2>
+      <p>We implement a dual local-and-cloud storage model designed for privacy and resilience:</p>
+      <ul>
+        <li>
+          <strong>Local Device Sandboxing:</strong> On Android, your prompts, rendered PNG/MP4/WAV files, and 3D STL meshes 
+          are stored locally in your device's isolated app sandbox (Room SQLite database and internal storage). Exporting to your 
+          device gallery utilizes the zero-permission Android MediaStore API.
+        </li>
+        <li>
+          <strong>Supabase Storage & Firebase Storage:</strong> When cloud backup, template sharing, or multi-device synchronization 
+          is activated, project metadata and exported assets are securely stored using <strong>Supabase Storage</strong> and <strong>Firebase Firestore</strong> 
+          with authenticated access controls.
+        </li>
+      </ul>
+    </div>
+
+    <!-- 6. No Selling of Data -->
+    <div class="section-card">
+      <h2><span class="section-num">06</span> We Do Not Sell Your Data</h2>
+      <div class="danger-box">
+        <strong>Absolute Commitment:</strong> AiForge does not sell, rent, monetize, trade, or transfer your personal data, 
+        account email address, prompts, or generated media to third-party data brokers, marketers, or advertisers under any circumstances.
+      </div>
+      <p>
+        AiForge contains no third-party advertising SDKs, behavioral trackers, or cross-app tracking identifiers (AD_ID).
+      </p>
+    </div>
+
+    <!-- 7. Account & Data Deletion Requests -->
+    <div class="section-card" id="deletion">
+      <h2><span class="section-num">07</span> User Data Rights & Deletion Requests</h2>
+      <p>
+        In compliance with Google Play Developer Program policies, GDPR, and CCPA, you have the right to access, export, 
+        and permanently delete all data associated with your account:
+      </p>
+      <ul>
+        <li>
+          <strong>In-App Self-Service Deletion:</strong> You can permanently wipe all local database creations and clear 
+          cloud-synced records at any time directly in the app via <em>Settings &gt; Account &gt; Delete Account & Wipe Data</em>.
+        </li>
+        <li>
+          <strong>Direct Email Deletion Request:</strong> You may also request that all account records, email associations, 
+          synced metadata, and stored media be completely deleted from our backend servers by emailing our designated developer email address:
+        </li>
+      </ul>
+      <div class="highlight-box" style="text-align:center;">
+        Please send deletion requests with the subject <strong>"AiForge Data Deletion Request"</strong> to:<br />
+        <strong style="color:var(--cyan); font-size:16px;">jraycwalker@gmail.com</strong>
+      </div>
+      <p>
+        Requests received via email are processed and confirmed within 7 business days. Upon deletion, your records in 
+        Firebase Auth, Firestore, and Supabase storage will be irrevocably expunged.
+      </p>
+    </div>
+
+    <!-- 8. Contact Information -->
+    <div class="contact-card">
+      <h2 style="font-size:20px; font-weight:800; color:#fff; margin-bottom:8px;">Questions or Privacy Inquiries?</h2>
+      <p style="color:var(--text-muted); font-size:14px; max-width:540px; margin:0 auto 12px;">
+        For privacy inquiries, technical support, DMCA notices, or data deletion requests, contact the developer directly:
+      </p>
+      <a href="mailto:jraycwalker@gmail.com?subject=AiForge%20Privacy%20Inquiry" class="contact-email">
+        ✉ jraycwalker@gmail.com
+      </a>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p>© 2026 AiForge. All rights reserved. • <a href="/" style="color:var(--cyan); text-decoration:none;">AiForge Home</a></p>
+    </div>
+  </footer>
+
+</body>
+</html>

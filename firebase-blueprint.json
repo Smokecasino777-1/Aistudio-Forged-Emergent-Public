@@ -1,0 +1,492 @@
+{
+  "entities": {
+    "Creation": {
+      "title": "Creation",
+      "description": "User generated AI multi-modal creation metadata synchronized across devices",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owner of this creation"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable creation title"
+        },
+        "type": {
+          "type": "string",
+          "description": "Creation content type: IMAGE, VIDEO, MODEL_3D, MUSIC, AVATAR",
+          "enum": ["IMAGE", "VIDEO", "MODEL_3D", "MUSIC", "AVATAR"]
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Creative generation prompt"
+        },
+        "timestamp": {
+          "type": "integer",
+          "description": "Epoch timestamp when item was created"
+        },
+        "localFilePath": {
+          "type": "string",
+          "description": "Local device file reference path"
+        },
+        "parameters": {
+          "type": "string",
+          "description": "Generation parameters string (aspect ratio, duration, mesh detail, tempo)"
+        },
+        "previewColorHex": {
+          "type": "string",
+          "description": "Accent preview color in hex format"
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the creation is marked as favorite"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document last update written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "title", "type", "prompt", "timestamp", "createdAt"]
+    },
+    "PublicCreation": {
+      "title": "PublicCreation",
+      "description": "Publicly shared AI-generated creation listed on Social Hub feed and Marketplace",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "description": "Authenticated user UID of author"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of author"
+        },
+        "authorHandle": {
+          "type": "string",
+          "description": "Social handle of author (e.g. @cyber_creator)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of public creation or asset"
+        },
+        "type": {
+          "type": "string",
+          "description": "Creation content type: IMAGE, VIDEO, MODEL_3D, MUSIC, AVATAR",
+          "enum": ["IMAGE", "VIDEO", "MODEL_3D", "MUSIC", "AVATAR"]
+        },
+        "priceUsd": {
+          "type": "number",
+          "description": "Asset listing price in USD"
+        },
+        "priceLabel": {
+          "type": "string",
+          "description": "Formatted price label (e.g. $9.99)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the public creation asset"
+        },
+        "promptUsed": {
+          "type": "string",
+          "description": "Prompt used to forge this creation"
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total number of community likes"
+        },
+        "likedUserIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of user UIDs who liked this creation"
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Total number of comments"
+        },
+        "isForSale": {
+          "type": "boolean",
+          "description": "Whether asset is listed for sale on Marketplace"
+        },
+        "accentColorHex": {
+          "type": "string",
+          "description": "Hex accent color for UI card border"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["authorUid", "authorName", "authorHandle", "title", "type", "priceUsd", "priceLabel", "description", "promptUsed", "likesCount", "isForSale", "createdAt"]
+    },
+    "CreationComment": {
+      "title": "CreationComment",
+      "description": "User comment under a public creation in Social Hub",
+      "type": "object",
+      "properties": {
+        "creationId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creationId", "authorUid", "authorName", "authorHandle", "text", "createdAt"]
+    },
+    "MarketplaceSale": {
+      "title": "MarketplaceSale",
+      "description": "Marketplace sales transaction record written to seller's account",
+      "type": "object",
+      "properties": {
+        "sellerUid": { "type": "string" },
+        "buyerUid": { "type": "string" },
+        "creationId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "itemType": { "type": "string" },
+        "priceUsd": { "type": "number" },
+        "priceLabel": { "type": "string" },
+        "timestamp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerUid", "buyerUid", "creationId", "itemTitle", "itemType", "priceUsd", "priceLabel", "timestamp", "createdAt"]
+    },
+    "CreatorStats": {
+      "title": "CreatorStats",
+      "description": "Creator Zone engagement stats, total revenue, sales count, views and likes summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "totalRevenueUsd": { "type": "number" },
+        "totalSalesCount": { "type": "integer" },
+        "totalViewsCount": { "type": "integer" },
+        "totalLikesCount": { "type": "integer" },
+        "creatorLevel": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "totalRevenueUsd", "totalSalesCount", "totalViewsCount", "totalLikesCount", "updatedAt"]
+    },
+    "TokenPurchase": {
+      "title": "TokenPurchase",
+      "description": "Record of a token pack purchase or subscription billing transaction stored in Firestore",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owner of this purchase"
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Unique billing order identifier"
+        },
+        "packageId": {
+          "type": "string",
+          "description": "Token package identifier"
+        },
+        "packageTitle": {
+          "type": "string",
+          "description": "Display title of the purchased token pack"
+        },
+        "tokensAdded": {
+          "type": "integer",
+          "description": "Number of Spark tokens added by this purchase"
+        },
+        "priceLabel": {
+          "type": "string",
+          "description": "Formatted price string (e.g. $4.99)"
+        },
+        "purchasedWithoutSubscription": {
+          "type": "boolean",
+          "description": "True when bought as a standalone non-subscription token pack"
+        },
+        "status": {
+          "type": "string",
+          "description": "Purchase verification status (COMPLETED, VERIFIED, REFUNDED)"
+        },
+        "timestamp": {
+          "type": "integer",
+          "description": "Client epoch timestamp in milliseconds"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "orderId", "packageId", "packageTitle", "tokensAdded", "priceLabel", "purchasedWithoutSubscription", "status", "timestamp", "createdAt"]
+    },
+    "SubscriptionStatus": {
+      "title": "SubscriptionStatus",
+      "description": "User subscription plan and Spark token balance state stored in Firestore",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID"
+        },
+        "activePlanId": {
+          "type": "string",
+          "description": "Active subscription tier ID (plan_free to plan_enterprise_199_99)"
+        },
+        "isPaidSubscriptionActive": {
+          "type": "boolean",
+          "description": "Whether a recurring paid subscription is currently active"
+        },
+        "sparkTokens": {
+          "type": "integer",
+          "description": "Current non-expiring Spark token balance"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "activePlanId", "isPaidSubscriptionActive", "sparkTokens", "updatedAt"]
+    },
+    "MonthlyUsage": {
+      "title": "MonthlyUsage",
+      "description": "Per-user monthly generation count, SHA-256 hardware device fingerprint, and email verification state enforced by UsageManager",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "canonicalEmail": {
+          "type": "string",
+          "description": "Normalized email address preventing +alias or dot circumvention"
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether the user's email address is verified"
+        },
+        "deviceFingerprint": {
+          "type": "string",
+          "description": "SHA-256 hardware device fingerprint bound to the user's monthly allowance"
+        },
+        "utcMonth": {
+          "type": "string",
+          "description": "UTC month key (YYYY-MM)"
+        },
+        "usedGenerations": {
+          "type": "integer",
+          "description": "Number of generations consumed in the current month"
+        },
+        "monthlyLimit": {
+          "type": "integer",
+          "description": "Monthly generation limit (5 for Free Starter, up to 5000 for Enterprise)"
+        },
+        "limitReached": {
+          "type": "boolean",
+          "description": "True when usedGenerations >= monthlyLimit"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "email", "canonicalEmail", "emailVerified", "deviceFingerprint", "utcMonth", "usedGenerations", "monthlyLimit", "limitReached", "updatedAt"]
+    },
+    "LegalAgreement": {
+      "title": "LegalAgreement",
+      "description": "User confirmation of Privacy Policy and Terms of Service recorded by LegalDisclaimer",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "acceptedPrivacyPolicy": {
+          "type": "boolean",
+          "description": "True when Privacy Policy is accepted"
+        },
+        "acceptedTermsOfService": {
+          "type": "boolean",
+          "description": "True when Terms of Service is accepted"
+        },
+        "policyVersion": {
+          "type": "string",
+          "description": "Version string of the accepted policies"
+        },
+        "deviceFingerprint": {
+          "type": "string",
+          "description": "SHA-256 hardware device fingerprint"
+        },
+        "acceptedAtTimestamp": {
+          "type": "integer",
+          "description": "Client epoch timestamp in milliseconds when accepted"
+        },
+        "acceptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "email", "acceptedPrivacyPolicy", "acceptedTermsOfService", "policyVersion", "deviceFingerprint", "acceptedAtTimestamp", "acceptedAt"]
+    },
+    "GenerationLog": {
+      "title": "GenerationLog",
+      "description": "AI generation audit log entry recorded by UsageGuard and aggregated in AdminDashboard",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID"
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "modeLabel": {
+          "type": "string",
+          "description": "Generation mode (Images, Videos, 3D Models, Music, Avatars, Assistant)"
+        },
+        "promptSummary": {
+          "type": "string",
+          "description": "Summary of the generation prompt"
+        },
+        "modelUsed": {
+          "type": "string",
+          "description": "AI model identifier used for generation"
+        },
+        "utcMonth": {
+          "type": "string",
+          "description": "UTC month key (YYYY-MM)"
+        },
+        "timestamp": {
+          "type": "integer",
+          "description": "Client epoch timestamp in milliseconds"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "userEmail", "modeLabel", "promptSummary", "modelUsed", "utcMonth", "timestamp", "createdAt"]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Spark token credit or debit transaction entry stored in users/{userId}/transactions/{txId}",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "amount": { "type": "integer" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "resultingBalance": { "type": "integer" },
+        "timestamp": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["transactionId", "userId", "amount", "category", "description", "resultingBalance", "timestamp", "createdAt"]
+    },
+    "AdminProviderConfig": {
+      "title": "AdminProviderConfig",
+      "description": "Dynamic zero-redeploy AI provider configuration stored in users/{userId}/admin_config/{docId}",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "huggingFaceSpaceUrl": { "type": "string" },
+        "huggingFaceEndpointUrl": { "type": "string" },
+        "remoteServerTriggerUrl": { "type": "string" },
+        "ollamaHostIpPort": { "type": "string" },
+        "activeExternalOpenAiModel": { "type": "string" },
+        "activeExternalOllamaModel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId"]
+    },
+    "MetaAdCampaign": {
+      "title": "MetaAdCampaign",
+      "description": "Meta ad campaign settings stored in users/{userId}/meta_ad_campaigns/{docId}",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "budgetTier": { "type": "string" },
+        "estimatedReach": { "type": "integer" },
+        "facebookFeedActive": { "type": "boolean" },
+        "igReelsActive": { "type": "boolean" },
+        "marketplaceActive": { "type": "boolean" },
+        "audienceNetActive": { "type": "boolean" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["userId", "budgetTier", "estimatedReach", "facebookFeedActive", "igReelsActive", "marketplaceActive", "audienceNetActive", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/public_creations/{creationId}": {
+      "schema": { "$ref": "#/entities/PublicCreation" },
+      "description": "Public community feed of AI creations and Marketplace listings"
+    },
+    "/public_creations/{creationId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CreationComment" },
+      "description": "Subcollection of comments under a public creation"
+    },
+    "/users/{userId}/marketplace_sales/{saleId}": {
+      "schema": { "$ref": "#/entities/MarketplaceSale" },
+      "description": "User-isolated marketplace sales transaction records"
+    },
+    "/users/{userId}/creator_stats/{docId}": {
+      "schema": { "$ref": "#/entities/CreatorStats" },
+      "description": "User-isolated creator dashboard engagement and revenue stats"
+    },
+    "/users/{userId}/creations/{creationId}": {
+      "schema": { "$ref": "#/entities/Creation" },
+      "description": "User-isolated collection of AI creations"
+    },
+    "/users/{userId}/purchases/{orderId}": {
+      "schema": { "$ref": "#/entities/TokenPurchase" },
+      "description": "User-isolated collection of token pack purchases"
+    },
+    "/users/{userId}/subscription/{docId}": {
+      "schema": { "$ref": "#/entities/SubscriptionStatus" },
+      "description": "User-isolated subscription tier and token balance document"
+    },
+    "/users/{userId}/usage/{usageId}": {
+      "schema": { "$ref": "#/entities/MonthlyUsage" },
+      "description": "User-isolated monthly generation count and device fingerprint record managed by UsageManager"
+    },
+    "/users/{userId}/legal/{agreementId}": {
+      "schema": { "$ref": "#/entities/LegalAgreement" },
+      "description": "User-isolated legal agreement confirmation recorded by LegalDisclaimer"
+    },
+    "/users/{userId}/generation_logs/{logId}": {
+      "schema": { "$ref": "#/entities/GenerationLog" },
+      "description": "User-isolated AI generation log entries recorded by UsageGuard and displayed in AdminDashboard"
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CreditTransaction" },
+      "description": "User-isolated Spark credit transaction ledger entries"
+    },
+    "/users/{userId}/admin_config/{docId}": {
+      "schema": { "$ref": "#/entities/AdminProviderConfig" },
+      "description": "User-isolated AI provider table and endpoint settings"
+    },
+    "/users/{userId}/meta_ad_campaigns/{docId}": {
+      "schema": { "$ref": "#/entities/MetaAdCampaign" },
+      "description": "User-isolated Meta ad campaign configuration"
+    }
+  }
+}

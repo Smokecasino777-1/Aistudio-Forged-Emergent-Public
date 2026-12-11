@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AiForge Interstellar Spaceship</title>
+<style>
+  :root{
+    --ice-white:#F0F9FF;
+    --ice-white-soft:#E0F2FE;
+    --neon-edge:#00E5FF;
+    --neon-glow-outer:0 0 18px rgba(0,229,255,.26),0 0 34px rgba(0,229,255,.12),0 12px 32px rgba(0,0,0,.65);
+  }
+  html,body{margin:0;height:100%;background:#000;color:var(--ice-white);overflow:hidden;cursor:pointer;font-family:system-ui,sans-serif}
+  .bar{position:fixed;left:0;width:100%;height:11vh;background:#000;z-index:3}
+  #top{top:0}#bot{bottom:0}
+  #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--ice-white);z-index:2;pointer-events:none;text-align:center;opacity:0;
+    text-shadow:0 0 18px rgba(0,229,255,.42),0 0 36px rgba(0,229,255,.18);animation:t 24s ease-in-out forwards}
+  #title h1{margin:0;font-weight:200;font-size:min(6vw,72px);letter-spacing:.45em;padding-left:.45em;color:var(--ice-white)}
+  #title p{margin:14px 0 0;font-size:min(1.6vw,16px);letter-spacing:.7em;color:var(--ice-white-soft)}
+  @keyframes t{0%,12%{opacity:0;transform:scale(1.08)}28%,62%{opacity:1;transform:scale(1)}80%,100%{opacity:0;transform:scale(.97)}}
+  #hint{position:fixed;bottom:13vh;width:100%;text-align:center;font-size:11px;font-weight:700;
+    letter-spacing:.25em;opacity:.88;z-index:2;pointer-events:none;transition:opacity .2s;
+    color:var(--ice-white);text-shadow:0 0 10px rgba(0,229,255,.28)}
+  body.boosting #hint{opacity:.3}
+  #boost-hud{position:fixed;top:13vh;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;
+    border:1.5px solid var(--neon-edge);background:rgba(4,9,18,.88);color:var(--ice-white);font:700 11px/1 ui-monospace,monospace;
+    letter-spacing:.26em;text-shadow:0 0 10px rgba(0,229,255,.45);box-shadow:0 0 16px rgba(0,229,255,.28),0 0 30px rgba(0,229,255,.12);
+    opacity:0;pointer-events:none;z-index:4;transition:opacity .18s ease}
+  body.boosting #boost-hud{opacity:1}
+  .card{background:rgba(4,9,18,.88);border:1.5px solid var(--neon-edge);border-radius:12px;color:var(--ice-white);
+    box-shadow:var(--neon-glow-outer);backdrop-filter:blur(8px)}
+  #dev-console{position:fixed;top:12.5vh;left:14px;width:min(92vw,470px);max-height:50vh;display:none;flex-direction:column;
+    background:rgba(4,9,18,.90);border:1.5px solid var(--neon-edge);border-radius:10px;padding:10px 12px;
+    color:var(--ice-white);font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;z-index:5;pointer-events:none;
+    backdrop-filter:blur(8px);box-shadow:var(--neon-glow-outer)}
+  #dev-console.open{display:flex;pointer-events:auto}
+  #dev-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(0,229,255,.42);
+    padding-bottom:6px;margin-bottom:6px;font-weight:800;letter-spacing:.12em;font-size:10px;color:var(--ice-white)}
+  #dev-telemetry{font-size:10px;font-weight:700;margin-bottom:6px;white-space:pre-wrap;color:var(--ice-white-soft)}
+  #dev-logs{overflow:hidden;display:flex;flex-direction:column;gap:2px;font-size:10px;font-weight:600;min-height:18px;
+    color:var(--ice-white)}
+  #dev-cmd-input{margin-top:6px;background:rgba(2,6,16,.92);border:1px solid var(--neon-edge);border-radius:5px;
+    color:var(--ice-white);font:700 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;outline:none;
+    display:none;opacity:0;pointer-events:none;transition:opacity .15s ease}
+  #dev-cmd-input::placeholder{color:rgba(224,242,254,.68)}
+  #dev-console.open #dev-cmd-input{display:block;opacity:.96;pointer-events:auto}
+  #dev-cmd-input:focus{opacity:1;border-color:var(--neon-edge);box-shadow:0 0 12px rgba(0,229,255,.42)}
+  .log-warn{color:#FFE58F}.log-err{color:#FF9AA8}
+</style>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="bar" id="top"></div><div class="bar" id="bot"></div>
+<div id="title"><h1>AIFORGE</h1><p>INTERSTELLAR SPACESHIP</p></div>
+<div id="boost-hud">BOOST // PLASMA OVERDRIVE</div>
+<div id="hint">CLICK TO REPLAY • HOLD TO BOOST • 'D' CONSOLE</div>
+<div id="dev-console" aria-hidden="true">
+  <div id="dev-head"><span>SYSTEM DEV CONSOLE</span><span>[D] TOGGLE • TYPE 'clear'</span></div>
+  <div id="dev-telemetry">INIT...</div>
+  <div id="dev-logs"></div>
+  <input id="dev-cmd-input" type="text" placeholder="Hidden cmd: type 'clear' to empty log buffer..." autocomplete="off" spellcheck="false" aria-label="Developer console command input" />
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------- hidden developer console & system logger ----------
+const devConsoleEl = document.getElementById('dev-console');
+const devTelemetryEl = document.getElementById('dev-telemetry');
+const devLogsEl = document.getElementById('dev-logs');
+const devCmdInput = document.getElementById('dev-cmd-input');
+const devLogBuffer = [];
+let devConsoleOpen = false;
+function pushSysLog(level, args){
+  const ts = new Date().toISOString().slice(11, 23);
+  const text = args.map(a => {
+    if(typeof a === 'string') return a;
+    try{ return JSON.stringify(a); }catch{ return String(a); }
+  }).join(' ');
+  devLogBuffer.push({ts, level, text});
+  if(devLogBuffer.length > 18) devLogBuffer.shift();
+  if(devConsoleOpen) renderDevLogs();
+}
+function renderDevLogs(){
+  devLogsEl.replaceChildren();
+  for(const entry of devLogBuffer){
+    const row = document.createElement('div');
+    if(entry.level === 'WARN') row.className = 'log-warn';
+    else if(entry.level === 'ERR') row.className = 'log-err';
+    row.textContent = `[${entry.ts}] ${entry.level}: ${entry.text}`;
+    devLogsEl.appendChild(row);
+  }
+}
+function clearDevLogBuffer(){
+  devLogBuffer.length = 0;
+  renderDevLogs();
+  if(devCmdInput) devCmdInput.value = '';
+}
+function handleDevCommand(rawValue){
+  const cmd = String(rawValue || '').trim().toLowerCase();
+  if(cmd === 'clear'){
+    clearDevLogBuffer();
+    return true;
+  }
+  return false;
+}
+if(devCmdInput){
+  devCmdInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+  devCmdInput.addEventListener('click', (e) => e.stopPropagation());
+  devCmdInput.addEventListener('input', (e) => {
+    handleDevCommand(e.target.value);
+  });
+  devCmdInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if(e.key === 'Enter'){
+      if(!handleDevCommand(devCmdInput.value)){
+        devCmdInput.value = '';
+      }
+    } else if(e.key === 'Escape'){
+      devCmdInput.blur();
+    }
+  });
+}
+devConsoleEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+const origLog = console.log.bind(console);
+const origWarn = console.warn.bind(console);
+const origErr = console.error.bind(console);
+console.log = (...a) => { origLog(...a); pushSysLog('SYS', a); };
+console.warn = (...a) => { origWarn(...a); pushSysLog('WARN', a); };
+console.error = (...a) => { origErr(...a); pushSysLog('ERR', a); };
+addEventListener('error', (ev) => pushSysLog('ERR', [ev.message || 'Runtime error']));
+addEventListener('keydown', (e) => {
+  if((e.key === 'd' || e.key === 'D') && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey){
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+    devConsoleOpen = !devConsoleOpen;
+    devConsoleEl.classList.toggle('open', devConsoleOpen);
+    devConsoleEl.setAttribute('aria-hidden', String(!devConsoleOpen));
+    pushSysLog('DEV', [`Overlay ${devConsoleOpen ? 'ENABLED' : 'HIDDEN'} via 'D' key`]);
+    if(devConsoleOpen){
+      renderDevLogs();
+      if(devCmdInput) setTimeout(() => devCmdInput.focus(), 20);
+    }
+  }
+});
+
+const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'default', failIfMajorPerformanceCaveat:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.domElement.addEventListener('webglcontextlost', function(e) { e.preventDefault(); }, false);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 6000);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 1.0, 0.7, 0.25);
+composer.addPass(bloom); composer.addPass(new OutputPass());
+
+// ---------- helpers ----------
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), r = g.createRadialGradient(128,128,0,128,128,128);
+  r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.25,'rgba(255,255,255,.45)');
+  r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0,0,256,256); return new THREE.CanvasTexture(c);
+})();
+const glow = (color, size) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,
+    blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  s.scale.set(size,size,1); return s;
+};
+
+// ---------- GPU-instanced star particle system (4K-ready twinkle shader) ----------
+const STAR_COUNT = 6000;
+const starGeo = new THREE.InstancedBufferGeometry();
+starGeo.instanceCount = STAR_COUNT;
+// Base point vertex for each GPU-instanced star
+starGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3));
+const starOffsets = new Float32Array(STAR_COUNT * 3);
+const starColors  = new Float32Array(STAR_COUNT * 3);
+const starPhases  = new Float32Array(STAR_COUNT);
+const starSpeeds  = new Float32Array(STAR_COUNT);
+const starSizes   = new Float32Array(STAR_COUNT);
+for(let i = 0; i < STAR_COUNT; i++){
+  new THREE.Vector3().randomDirection().multiplyScalar(2800 + Math.random() * 600).toArray(starOffsets, i * 3);
+  new THREE.Color().setHSL(0.54 + Math.random() * 0.16, 0.55, 0.62 + Math.random() * 0.38).toArray(starColors, i * 3);
+  starPhases[i] = Math.random() * Math.PI * 2;
+  starSpeeds[i] = 0.14 + Math.random() * 0.42;
+  starSizes[i]  = 1.4 + Math.pow(Math.random(), 2.2) * 2.8;
+}
+starGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(starOffsets, 3));
+starGeo.setAttribute('aColor',  new THREE.InstancedBufferAttribute(starColors, 3));
+starGeo.setAttribute('aPhase',  new THREE.InstancedBufferAttribute(starPhases, 1));
+starGeo.setAttribute('aSpeed',  new THREE.InstancedBufferAttribute(starSpeeds, 1));
+starGeo.setAttribute('aSize',   new THREE.InstancedBufferAttribute(starSizes, 1));
+
+const starShaderMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime:       { value: 0 },
+    uBoost:      { value: 0 },
+    uPixelRatio: { value: Math.min(devicePixelRatio, 2) }
+  },
+  vertexShader: `
+    attribute vec3 aOffset;
+    attribute vec3 aColor;
+    attribute float aPhase;
+    attribute float aSpeed;
+    attribute float aSize;
+    uniform float uTime;
+    uniform float uBoost;
+    uniform float uPixelRatio;
+    varying vec3 vColor;
+    varying float vTwinkle;
+    void main(){
+      float wave = sin(uTime * aSpeed + aPhase);
+      float harmonic = cos(uTime * (aSpeed * 0.53) - aPhase * 1.7);
+      vTwinkle = clamp(0.62 + 0.38 * (wave * 0.75 + harmonic * 0.25), 0.18, 1.0);
+      vColor = mix(aColor, vec3(0.75, 0.93, 1.0), uBoost * 0.42);
+      vec3 worldPos = position + aOffset;
+      vec4 mvPosition = modelViewMatrix * vec4(worldPos, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      gl_PointSize = aSize * uPixelRatio * (0.82 + 0.55 * vTwinkle + uBoost * 0.48);
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vColor;
+    varying float vTwinkle;
+    void main(){
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float d = length(uv) * 2.0;
+      if(d > 1.0) discard;
+      float core = pow(max(0.0, 1.0 - d), 2.2);
+      gl_FragColor = vec4(vColor * (0.75 + 0.65 * vTwinkle), core * vTwinkle);
+    }
+  `
+});
+const starField = new THREE.Points(starGeo, starShaderMat);
+starField.frustumCulled = false;
+scene.add(starField);
+
+for(const [x,y,z,c,s] of [[-900,500,-2400,0x3a1d8f,2600],[900,-300,-2600,0x0e5a9c,2200]]){
+  const n = glow(c,s); n.position.set(x,y,z); n.material.opacity=.5; scene.add(n);
+}
+
+addEventListener('resize', () => {
+  const dpr = Math.min(devicePixelRatio, 2);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  starShaderMat.uniforms.uPixelRatio.value = dpr;
+  console.log(`Viewport resized ${innerWidth}x${innerHeight}`);
+});
+console.log(`WebGL2 ${innerWidth}x${innerHeight} DPR=${Math.min(devicePixelRatio,2)} ACES+Bloom+GPUStarTwinkle`);
+
+// ---------- sun ----------
+const sunPos = new THREE.Vector3(620,300,-2000);
+const sun = glow(0xffd9a0, 1100); sun.position.copy(sunPos); scene.add(sun);
+const sunCore = glow(0xffffff, 220); sunCore.position.copy(sunPos); scene.add(sunCore);
+const sunLight = new THREE.DirectionalLight(0xfff1dd, 3.2); sunLight.position.copy(sunPos); scene.add(sunLight);
+scene.add(new THREE.AmbientLight(0x2a3f7a, 0.8));
+
+// ---------- earth ----------
+function earthTexture(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0a3a8c'; g.fillRect(0,0,1024,512); g.filter = 'blur(6px)';
+  for(let i=0;i<70;i++){
+    g.fillStyle = Math.random()<.5 ? '#2f7d3a' : '#8a7a45'; g.beginPath();
+    g.ellipse(Math.random()*1024,80+Math.random()*350,20+Math.random()*70,10+Math.random()*40,Math.random()*3,0,7); g.fill();
+  }
+  g.filter = 'blur(10px)'; g.fillStyle = 'rgba(255,255,255,.55)';
+  for(let i=0;i<90;i++){ g.beginPath();
+    g.ellipse(Math.random()*1024,Math.random()*512,30+Math.random()*90,6+Math.random()*16,Math.random()*.6,0,7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const earthPos = new THREE.Vector3(-170,-120,-1100);
+const earth = new THREE.Mesh(new THREE.SphereGeometry(340,96,96),
+  new THREE.MeshStandardMaterial({map:earthTexture(),roughness:.9}));
+earth.position.copy(earthPos); scene.add(earth);
+const atmo = new THREE.Mesh(new THREE.SphereGeometry(360,64,64), new THREE.ShaderMaterial({
+  transparent:true,blending:THREE.AdditiveBlending,side:THREE.BackSide,depthWrite:false,
+  vertexShader:`varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 n;void main(){float i=pow(.72-dot(n,vec3(0,0,1)),3.);gl_FragColor=vec4(.3,.6,1.,1.)*i*1.8;}`}));
+atmo.position.copy(earthPos); scene.add(atmo);
+
+// ---------- background solar system (realistic 24-hour system-clock day cycle + gas giant rings & moons) ----------
+const DAY_CYCLE_SEC = 86400; // 24-hour real-time planetary day cycle
+function getSystemDaySeconds(){
+  const d = new Date();
+  return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
+}
+
+function makePlanetBandTexture(palette, stormColor){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  for(let y = 0; y < 256; y++){
+    const bandIdx = Math.floor((y / 256) * palette.length * 2.5) % palette.length;
+    g.fillStyle = palette[bandIdx];
+    g.fillRect(0, y, 512, 2);
+  }
+  g.filter = 'blur(3px)';
+  for(let i = 0; i < 28; i++){
+    g.fillStyle = stormColor;
+    g.beginPath();
+    g.ellipse(Math.random() * 512, 24 + Math.random() * 208, 18 + Math.random() * 44, 4 + Math.random() * 10, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeGasGiantRingTexture(innerColor, outerColor){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 512, 0);
+  grad.addColorStop(0.00, 'rgba(0,0,0,0)');
+  grad.addColorStop(0.12, innerColor);
+  grad.addColorStop(0.46, outerColor);
+  grad.addColorStop(0.52, 'rgba(10,14,24,0.12)'); // Cassini-style division gap
+  grad.addColorStop(0.60, outerColor);
+  grad.addColorStop(0.88, innerColor);
+  grad.addColorStop(1.00, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 512, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const SOLAR_INTERVALS = [21600, 43200, 86400]; // 6h, 12h, 24h realistic day-cycle drift intervals
+const solarSystemGroup = new THREE.Group();
+scene.add(solarSystemGroup);
+
+const solarSystemConfigs = [
+  {
+    name: 'Mars-24h',
+    intervalSec: 21600, // 6-hour realistic transit across sky (4 cycles per 24h day)
+    rotationPeriodSec: 88642, // Mars real 24.6h sidereal day
+    phaseOffset: 0.28,
+    isGasGiant: false,
+    radius: 26,
+    palette: ['#7d2918', '#a63e22', '#c85a32', '#5c1f12'],
+    stormColor: 'rgba(235,145,98,0.35)',
+    startPos: new THREE.Vector3(-1250, 260, -1550),
+    endPos:   new THREE.Vector3(1250, 140, -1550),
+    arcHeight: 85,
+    ringConfig: null,
+    moons: [
+      { radius: 3.4, orbitRadius: 42, orbitPeriodSec: 27553, tilt: 0.18, color: 0xc2b5a8, phase: 0.4 }
+    ]
+  },
+  {
+    name: 'Jupiter-24h',
+    intervalSec: 43200, // 12-hour realistic gas giant transit (2 cycles per 24h day)
+    rotationPeriodSec: 35730, // Jupiter real 9.9h axial spin
+    phaseOffset: 0.46,
+    isGasGiant: true,
+    radius: 68,
+    palette: ['#b58e6b', '#d9b38c', '#8c583a', '#e6cdb5', '#a46c49'],
+    stormColor: 'rgba(214,88,52,0.5)',
+    startPos: new THREE.Vector3(1480, -180, -1850),
+    endPos:   new THREE.Vector3(-1480, 220, -1850),
+    arcHeight: -120,
+    ringConfig: {
+      innerRadius: 84,
+      outerRadius: 112,
+      tiltX: 1.32,
+      tiltZ: 0.22,
+      spinPeriodSec: 43200,
+      innerColor: 'rgba(195,165,135,0.28)',
+      outerColor: 'rgba(235,205,175,0.46)'
+    },
+    moons: [
+      { radius: 5.5, orbitRadius: 122, orbitPeriodSec: 43200, tilt: 0.14, color: 0xffd27d, phase: 0.0 },
+      { radius: 4.8, orbitRadius: 146, orbitPeriodSec: 64800, tilt: -0.20, color: 0xd6ecff, phase: 2.1 },
+      { radius: 6.8, orbitRadius: 174, orbitPeriodSec: 86400, tilt: 0.09, color: 0xc9b8a6, phase: 4.2 }
+    ]
+  },
+  {
+    name: 'Saturn-24h',
+    intervalSec: 86400, // Full 24-hour real-time day cycle transit
+    rotationPeriodSec: 38362, // Saturn real 10.7h axial spin
+    phaseOffset: 0.62,
+    isGasGiant: true,
+    radius: 58,
+    palette: ['#d8be8b', '#ecd9b0', '#b59867', '#cbb07d', '#9e8254'],
+    stormColor: 'rgba(255,238,198,0.42)',
+    startPos: new THREE.Vector3(-1620, 340, -2150),
+    endPos:   new THREE.Vector3(1620, -110, -2150),
+    arcHeight: 165,
+    ringConfig: {
+      innerRadius: 76,
+      outerRadius: 144,
+      tiltX: 1.18,
+      tiltZ: -0.36,
+      spinPeriodSec: 54000,
+      innerColor: 'rgba(224,198,152,0.58)',
+      outerColor: 'rgba(252,232,192,0.85)'
+    },
+    moons: [
+      { radius: 7.2, orbitRadius: 160, orbitPeriodSec: 50400, tilt: 0.25, color: 0xf4c47a, phase: 1.0 },
+      { radius: 4.2, orbitRadius: 186, orbitPeriodSec: 72000, tilt: -0.18, color: 0xeaf6ff, phase: 3.1 },
+      { radius: 5.4, orbitRadius: 212, orbitPeriodSec: 86400, tilt: 0.12, color: 0xd7cfc4, phase: 5.0 }
+    ]
+  }
+];
+
+const solarSystemPlanets = solarSystemConfigs.map((cfg) => {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    map: makePlanetBandTexture(cfg.palette, cfg.stormColor),
+    roughness: cfg.isGasGiant ? 0.68 : 0.88,
+    metalness: 0.08
+  });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(cfg.radius, 48, 48), bodyMat);
+  group.add(body);
+
+  let ringPivot = null;
+  let ringMesh = null;
+  if(cfg.ringConfig){
+    ringPivot = new THREE.Group();
+    ringPivot.rotation.x = cfg.ringConfig.tiltX;
+    ringPivot.rotation.z = cfg.ringConfig.tiltZ;
+    const ringGeo = new THREE.RingGeometry(cfg.ringConfig.innerRadius, cfg.ringConfig.outerRadius, 96);
+    const posAttr = ringGeo.attributes.position;
+    const uvAttr = ringGeo.attributes.uv;
+    for(let i = 0; i < posAttr.count; i++){
+      const vx = posAttr.getX(i), vy = posAttr.getY(i);
+      const dist = Math.hypot(vx, vy);
+      const u = (dist - cfg.ringConfig.innerRadius) / (cfg.ringConfig.outerRadius - cfg.ringConfig.innerRadius);
+      uvAttr.setXY(i, u, 0.5);
+    }
+    const ringMat = new THREE.MeshStandardMaterial({
+      map: makeGasGiantRingTexture(cfg.ringConfig.innerColor, cfg.ringConfig.outerColor),
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+      roughness: 0.55,
+      depthWrite: false
+    });
+    ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringPivot.add(ringMesh);
+    group.add(ringPivot);
+  }
+
+  const moons = (cfg.moons || []).map((mCfg) => {
+    const orbitPivot = new THREE.Group();
+    orbitPivot.rotation.z = mCfg.tilt;
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(mCfg.radius, 20, 20),
+      new THREE.MeshStandardMaterial({ color: mCfg.color, roughness: 0.8, metalness: 0.12 })
+    );
+    const moonHalo = glow(mCfg.color, mCfg.radius * 3.4);
+    moonHalo.material.opacity = 0.42;
+    moonMesh.add(moonHalo);
+    orbitPivot.add(moonMesh);
+    group.add(orbitPivot);
+    return {
+      mesh: moonMesh,
+      orbitPivot,
+      orbitRadius: mCfg.orbitRadius,
+      orbitPeriodSec: mCfg.orbitPeriodSec || 43200,
+      phase: mCfg.phase
+    };
+  });
+
+  solarSystemGroup.add(group);
+  return {
+    ...cfg,
+    group,
+    body,
+    ringPivot,
+    ringMesh,
+    moons
+  };
+});
+
+// Rotating active planet rendering sequence aligned to hourly day-cycle windows
+const PLANET_WAVE_SEQUENCE = [2, 1, 4, 2, 1, 3];
+const PLANET_WAVE_DURATION_SEC = 3600;
+let randomizePlanetWave = false;
+let activeWaveStep = -1;
+let activePlanetLimit = PLANET_WAVE_SEQUENCE[0];
+
+function toggleSolarWaveRandomization(enabled){
+  randomizePlanetWave = (typeof enabled === 'boolean') ? enabled : !randomizePlanetWave;
+  activeWaveStep = -1;
+  return randomizePlanetWave;
+}
+window.toggleSolarWaveRandomization = toggleSolarWaveRandomization;
+
+function updateSolarSystem(dt, systemDaySec){
+  const daySec = (typeof systemDaySec === 'number' && systemDaySec >= 0) ? systemDaySec : getSystemDaySeconds();
+  const waveStep = Math.floor(daySec / PLANET_WAVE_DURATION_SEC);
+  const seqIdx = waveStep % PLANET_WAVE_SEQUENCE.length;
+  activePlanetLimit = PLANET_WAVE_SEQUENCE[seqIdx];
+
+  for(let idx = 0; idx < solarSystemPlanets.length; idx++){
+    const planet = solarSystemPlanets[idx];
+    const effectiveOrder = randomizePlanetWave
+      ? ((idx + waveStep * 2) % solarSystemPlanets.length)
+      : ((idx + seqIdx) % solarSystemPlanets.length);
+    planet.group.visible = (effectiveOrder < activePlanetLimit);
+
+    // Smooth 24-hour real-time planetary drift & axial spin anchored to system time of day
+    const cycleProgress = ((daySec / planet.intervalSec) + planet.phaseOffset) % 1;
+    planet.group.position.lerpVectors(planet.startPos, planet.endPos, cycleProgress);
+    planet.group.position.y += Math.sin(cycleProgress * Math.PI) * planet.arcHeight;
+    planet.body.rotation.y = ((daySec / planet.rotationPeriodSec) * Math.PI * 2) % (Math.PI * 2);
+
+    if(planet.ringMesh && planet.ringConfig){
+      planet.ringMesh.rotation.z = ((daySec / planet.ringConfig.spinPeriodSec) * Math.PI * 2) % (Math.PI * 2);
+      planet.ringPivot.rotation.y = Math.sin((daySec / DAY_CYCLE_SEC) * Math.PI * 2) * 0.08;
+    }
+
+    for(const moon of planet.moons){
+      const angle = moon.phase + ((daySec / moon.orbitPeriodSec) * Math.PI * 2);
+      moon.mesh.position.set(
+        Math.cos(angle) * moon.orbitRadius,
+        Math.sin(angle * 2.0) * (moon.orbitRadius * 0.08),
+        Math.sin(angle) * moon.orbitRadius
+      );
+      moon.mesh.rotation.y = angle;
+    }
+  }
+}
+
+// ---------- AiForge ship (nose +z, engines face camera) ----------
+const ship = new THREE.Group();
+const hullMat = new THREE.MeshStandardMaterial({color:0xdfe6f0,metalness:.9,roughness:.22});
+const darkMat = new THREE.MeshStandardMaterial({color:0x10131c,metalness:.8,roughness:.35});
+const neon = (c,i=3) => new THREE.MeshStandardMaterial({color:0x000000,emissive:c,emissiveIntensity:i});
+const add = (m,x=0,y=0,z=0) => { m.position.set(x,y,z); ship.add(m); return m; };
+
+// needle hull, lathed profile
+const prof = [[0,-8],[1.5,-8],[1.9,-6.5],[2.25,-3],[2.1,1],[1.5,6],[.8,10],[.25,13],[0,14]]
+  .map(([r,y]) => new THREE.Vector2(r,y));
+add(new THREE.Mesh(new THREE.LatheGeometry(prof,64).rotateX(Math.PI/2), hullMat));
+// dark armor band + glowing seam lines
+add(new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,.5,64,1,true).rotateX(Math.PI/2), darkMat),0,0,-3);
+const seamRings = [];
+for(const z of [-1,2.5,6]){
+  const r = z===-1?2.2:z===2.5?1.85:1.1;
+  seamRings.push(add(new THREE.Mesh(new THREE.TorusGeometry(r+.02,.035,8,96), neon(0x39d0ff,4)),0,0,z));
+}
+// floating energy rings
+const rings = [[-4.2,3.6],[0.5,3.9],[5.2,2.7]].map(([z,r]) =>
+  add(new THREE.Mesh(new THREE.TorusGeometry(r,.07,12,128), neon(0x7a6bff,3)),0,0,z));
+
+// swept blade wings
+function wing(s){
+  const v = new Float32Array([ s*1.8,.1,5,  s*2.0,.1,-6,  s*11,-.5,-8.5,
+                               s*1.8,.1,5,  s*11,-.5,-8.5, s*5,-.2,-1 ]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v,3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:0x1b2233,metalness:.9,roughness:.3,side:THREE.DoubleSide}));
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(s*1.8,.15,5),new THREE.Vector3(s*5,-.15,-1),new THREE.Vector3(s*11,-.45,-8.5),new THREE.Vector3(s*2,.15,-6)]),
+    new THREE.LineBasicMaterial({color:0x4de1ff}));
+  ship.add(m,line);
+  const tip = glow(0x4de1ff,2.2); tip.position.set(s*11,-.5,-8.5); ship.add(tip);
+}
+wing(1); wing(-1);
+// ventral and dorsal blades
+add(new THREE.Mesh(new THREE.BoxGeometry(.18,2.6,5), darkMat),0,-2.8,-4.5);
+
+// dorsal deck with the name, readable from behind
+add(new THREE.Mesh(new THREE.BoxGeometry(9,.18,3.4), darkMat),0,2.2,-5);
+const tc = document.createElement('canvas'); tc.width = 1024; tc.height = 380;
+{
+  const g = tc.getContext('2d'); g.textAlign='center'; g.fillStyle='#eaf8ff';
+  g.shadowColor='#37cfff'; g.shadowBlur=24;
+  g.font='700 190px system-ui,sans-serif'; g.letterSpacing='14px'; g.fillText('AIFORGE',512,205);
+  g.font='500 54px system-ui,sans-serif'; g.letterSpacing='22px'; g.fillText('INTERSTELLAR',512,300);
+}
+const nameTex = new THREE.CanvasTexture(tc); nameTex.colorSpace = THREE.SRGBColorSpace;
+add(new THREE.Mesh(new THREE.PlaneGeometry(8.6,3.2).rotateX(-Math.PI/2).rotateY(Math.PI),
+  new THREE.MeshBasicMaterial({map:nameTex,transparent:true,toneMapped:false})),0,2.32,-5);
+
+// engines: plasma halo ring + core glow + particle plasma exhaust trail
+const haloMat = neon(0x66b8ff,6);
+const halo = add(new THREE.Mesh(new THREE.TorusGeometry(1.5,.18,16,64), haloMat),0,0,-8.2);
+const core = glow(0x7fd0ff,10); core.position.set(0,0,-8.8); ship.add(core);
+const core2 = glow(0xffffff,3.5); core2.position.set(0,0,-8.6); ship.add(core2);
+const engLight = new THREE.PointLight(0x58b8ff,60,40); engLight.position.set(0,0,-10); ship.add(engLight);
+
+const TRAIL_COUNT = 260;
+const trailPos = new Float32Array(TRAIL_COUNT * 3);
+const trailCol = new Float32Array(TRAIL_COUNT * 3);
+const trailLife = new Float32Array(TRAIL_COUNT);
+const trailAng = new Float32Array(TRAIL_COUNT);
+const trailSpread = new Float32Array(TRAIL_COUNT);
+const trailSpd = new Float32Array(TRAIL_COUNT);
+for(let i = 0; i < TRAIL_COUNT; i++){
+  trailLife[i] = Math.random();
+  trailAng[i] = Math.random() * Math.PI * 2;
+  trailSpread[i] = Math.pow(Math.random(), 0.7);
+  trailSpd[i] = 0.75 + Math.random() * 0.7;
+}
+const plasmaGeo = new THREE.BufferGeometry();
+const plasmaPosAttr = new THREE.BufferAttribute(trailPos, 3);
+const plasmaColAttr = new THREE.BufferAttribute(trailCol, 3);
+plasmaGeo.setAttribute('position', plasmaPosAttr);
+plasmaGeo.setAttribute('color', plasmaColAttr);
+const plasmaMat = new THREE.PointsMaterial({
+  map: glowTex,
+  size: 1.5,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.72,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const plasmaTrail = new THREE.Points(plasmaGeo, plasmaMat);
+ship.add(plasmaTrail);
+
+function updatePlasmaTrail(dt, now, boost){
+  const trailLen = 14 + boost * 32;
+  const flowRate = 1.45 + boost * 2.9;
+  const intensity = 0.9 + boost * 1.45;
+  plasmaMat.size = 1.45 + boost * 1.55;
+  plasmaMat.opacity = 0.68 + boost * 0.32;
+  for(let i = 0; i < TRAIL_COUNT; i++){
+    let u = trailLife[i] + dt * flowRate * trailSpd[i];
+    if(u >= 1){
+      u -= Math.floor(u);
+      trailAng[i] = Math.random() * Math.PI * 2;
+    }
+    trailLife[i] = u;
+    const cone = (0.16 + trailSpread[i] * (0.48 + u * (1.25 + boost * 0.95))) * (1 - u * 0.25);
+    const theta = trailAng[i] + now * 0.004 + u * 3.4;
+    const i3 = i * 3;
+    trailPos[i3]     = Math.cos(theta) * cone;
+    trailPos[i3 + 1] = Math.sin(theta) * cone;
+    trailPos[i3 + 2] = -8.6 - u * trailLen;
+
+    const fade = Math.pow(1 - u, 1.35) * intensity;
+    const hot = Math.max(0, 1 - u * 3.8);
+    trailCol[i3]     = (0.28 + hot * 0.72 + u * 0.22) * fade;
+    trailCol[i3 + 1] = (0.72 + hot * 0.28 - u * 0.34) * fade;
+    trailCol[i3 + 2] = (1.0) * fade;
+  }
+  plasmaPosAttr.needsUpdate = true;
+  plasmaColAttr.needsUpdate = true;
+}
+updatePlasmaTrail(0, 0, 0);
+updateSolarSystem(0, getSystemDaySeconds());
+
+ship.scale.setScalar(1.36);
+scene.add(ship);
+
+// ---------- animation + hold-to-boost + click-to-replay ----------
+const DUR = 180; // Calm realistic 3-minute foreground transit before settling into orbit
+let simTime = 0;
+let solarClock = getSystemDaySeconds();
+let lastNow = performance.now();
+let isBoosting = false;
+let didBoost = false;
+let pointerDownActive = false;
+let boostFactor = 0;
+let boostTimer = null;
+let fpsFrames = 0, fpsLast = lastNow, fpsValue = 60;
+
+function triggerReplay(){
+  simTime = 0;
+  const t = document.getElementById('title');
+  t.style.animation='none'; void t.offsetWidth; t.style.animation='';
+  console.log('Cinematic sequence replayed');
+}
+function stopBoost(clearPointer = true){
+  if(clearPointer) pointerDownActive = false;
+  if(boostTimer){ clearTimeout(boostTimer); boostTimer = null; }
+  if(isBoosting){
+    isBoosting = false;
+    document.body.classList.remove('boosting');
+    console.log('Engine BOOST disengaged');
+  }
+}
+addEventListener('pointerdown', (e) => {
+  if(e.button !== undefined && e.button !== 0) return;
+  if(e.target && devConsoleEl.contains(e.target)) return;
+  pointerDownActive = true;
+  didBoost = false;
+  if(boostTimer) clearTimeout(boostTimer);
+  boostTimer = setTimeout(() => {
+    if(!pointerDownActive) return;
+    isBoosting = true;
+    didBoost = true;
+    document.body.classList.add('boosting');
+    if(simTime >= DUR * 0.995) simTime = 0;
+    console.log('Engine BOOST engaged (3.6x velocity / plasma overdrive)');
+  }, 220);
+});
+addEventListener('pointerup', (e) => {
+  if(e.button !== undefined && e.button !== 0) return;
+  if(!pointerDownActive) return;
+  pointerDownActive = false;
+  const wasTap = !didBoost;
+  stopBoost(false);
+  if(wasTap) triggerReplay();
+});
+addEventListener('pointercancel', () => stopBoost(true));
+addEventListener('pointerleave', () => stopBoost(true));
+addEventListener('blur', () => stopBoost(true));
+
+// Begin starship flyby much closer to the foreground viewport (-6.2z) for a lifelike zoom pull-away into the solar system
+const start = new THREE.Vector3(0.35,-0.78,-6.2);
+const end   = earthPos.clone().add(new THREE.Vector3(300,190,120));
+const ease  = x => x*x*(3-2*x);
+console.log('AiForge Interstellar ready • Press D for console (type clear) • Hold for Boost');
+
+function frame(now){
+  const dt = Math.min(Math.max((now - lastNow)/1000, 0), 0.05);
+  lastNow = now;
+  const targetBoost = isBoosting ? 1 : 0;
+  boostFactor += (targetBoost - boostFactor) * Math.min(1, dt * 8.5);
+  const speedMult = 1 + boostFactor * 2.6;
+  simTime = Math.min(simTime + dt * speedMult, DUR);
+  solarClock = getSystemDaySeconds();
+  const p = Math.min(simTime / DUR, 1);
+
+  // Update GPU-instanced star twinkle shader uniforms with calm, realistic atmospheric shimmer
+  starShaderMat.uniforms.uTime.value = now * 0.00025;
+  starShaderMat.uniforms.uBoost.value = boostFactor;
+
+  // Update background solar system planets anchored to real-time 24-hour system clock
+  updateSolarSystem(dt, solarClock);
+
+  const pullAwayCurve = Math.pow(p, 1.85);
+  ship.position.lerpVectors(start, end, pullAwayCurve);
+  ship.scale.setScalar(1.36 - 0.34 * ease(p));
+  ship.lookAt(end);
+  ship.rotateZ(Math.sin(p*4)*.10*(1-p));
+
+  const pulseRate = 0.06 + boostFactor * 0.09;
+  const f = 1 + Math.sin(now * pulseRate) * (0.07 + boostFactor * 0.14) + p * 1.2 + boostFactor * 1.45;
+  core.scale.setScalar(10 * f * (1 + boostFactor * 0.45));
+  core2.scale.setScalar(3.5 * (1 + boostFactor * 1.25 + Math.sin(now * 0.12) * 0.12));
+  halo.scale.setScalar(1 + Math.sin(now * 0.03) * 0.04 + boostFactor * 0.36);
+  haloMat.emissiveIntensity = 6 + boostFactor * 12;
+  engLight.intensity = 60 * f * (1 + boostFactor * 1.15);
+  updatePlasmaTrail(dt, now, boostFactor);
+
+  seamRings.forEach(sr => { sr.material.emissiveIntensity = 4 + boostFactor * 6; });
+  rings.forEach((r,i) => {
+    r.scale.setScalar(1 + .04*Math.sin(now*.0012+i*2) + boostFactor*.14);
+    r.rotation.z += dt * (0.08 + boostFactor * 1.8) * (i%2?1:-1);
+    r.material.emissiveIntensity = 3 + boostFactor * 6.5;
+  });
+
+  // cinematic camera: slow orbit, narrowing lens, thruster overdrive shake
+  const shake = Math.max(0, 1 - p * 3) * 0.03 + boostFactor * 0.09;
+  camera.position.set(
+    Math.sin(p*1.2)*2.2 + (Math.random()-.5)*shake,
+    3 + p*1.5 + (Math.random()-.5)*shake,
+    -p*3 + boostFactor * 0.8
+  );
+  camera.fov = Math.max(24, 70 - ease(p)*34 + boostFactor * 6.5);
+  camera.updateProjectionMatrix();
+  camera.lookAt(ship.position.x*.4, ship.position.y*.4, -120);
+  bloom.strength = .9 + .5*Math.sin(p*3.14) + boostFactor * 0.85;
+  // Real-time 24-hour Earth axial rotation synced to current system clock
+  earth.rotation.y = (solarClock / DAY_CYCLE_SEC) * Math.PI * 2;
+
+  fpsFrames++;
+  if(now - fpsLast >= 400){
+    fpsValue = Math.round((fpsFrames * 1000) / (now - fpsLast));
+    fpsFrames = 0; fpsLast = now;
+    if(devConsoleOpen){
+      const dayPct = (solarClock / DAY_CYCLE_SEC) * 100;
+      devTelemetryEl.textContent =
+        `FPS:${fpsValue}  SPD:${speedMult.toFixed(2)}x  BOOST:${(boostFactor*100).toFixed(0)}%  FOV:${camera.fov.toFixed(1)}°\n` +
+        `T:${simTime.toFixed(1)}/${DUR}s (${(p*100).toFixed(0)}%)  ENG:${engLight.intensity.toFixed(0)}kW  BLOOM:${bloom.strength.toFixed(2)}\n` +
+        `DAY_24H:${dayPct.toFixed(2)}%  ORBITS:[6h:${((solarClock%21600)/21600*100).toFixed(1)}% | 12h:${((solarClock%43200)/43200*100).toFixed(1)}% | 24h:${dayPct.toFixed(1)}%]`;
+    }
+  }
+
+  composer.render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script type="module">
+// Firebase Web SDK (aiforge-15b38) — runtime-configured, no hardcoded API keys in source
+const runtimeWebCfg = (typeof window !== "undefined" && window.__AIFORGE_FIREBASE_WEB_CONFIG__) || {};
+const firebaseConfig = {
+  apiKey: runtimeWebCfg.apiKey || "",
+  authDomain: runtimeWebCfg.authDomain || "aiforge-15b38.firebaseapp.com",
+  projectId: runtimeWebCfg.projectId || "aiforge-15b38",
+  storageBucket: runtimeWebCfg.storageBucket || "aiforge-15b38.firebasestorage.app",
+  messagingSenderId: runtimeWebCfg.messagingSenderId || "1063644221021",
+  appId: runtimeWebCfg.appId || "1:1063644221021:web:7c15147591f7be1459c7b4",
+  measurementId: runtimeWebCfg.measurementId || "G-SEZRF99NT4"
+};
+const FIRESTORE_DATABASE_ID = "ai-studio-android-aiforge-e7020b5a-f2f8-443c-9cd1-8469aea9fe7e";
+
+(async function initBundledPortalFirebase() {
+  if (!firebaseConfig.apiKey) {
+    window.AiForgeFirebaseWeb = {
+      projectId: firebaseConfig.projectId,
+      appId: firebaseConfig.appId,
+      measurementId: firebaseConfig.measurementId,
+      databaseId: FIRESTORE_DATABASE_ID,
+      ready: false,
+      offlineFallback: true
+    };
+    return;
+  }
+  try {
+    const [{ initializeApp, getApps }, { getAuth }, { getFirestore }, { getStorage }] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.0/firebase-storage.js")
+    ]);
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+    const storage = getStorage(app, "gs://aiforge-15b38.firebasestorage.app");
+    window.AiForgeFirebaseWeb = {
+      projectId: firebaseConfig.projectId,
+      appId: firebaseConfig.appId,
+      databaseId: FIRESTORE_DATABASE_ID,
+      app, auth, db, storage, analytics: null, ready: true
+    };
+  } catch (err) {
+    window.AiForgeFirebaseWeb = {
+      projectId: firebaseConfig.projectId,
+      appId: firebaseConfig.appId,
+      measurementId: firebaseConfig.measurementId,
+      databaseId: FIRESTORE_DATABASE_ID,
+      ready: false,
+      offlineFallback: true
+    };
+  }
+})();
+</script>
+</body>
+</html>

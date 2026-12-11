@@ -1,0 +1,1270 @@
+package name is 
+app.emergent.fierceforgeios2c75fc60 but I want it like this ```
+// ======================= REQUIRED DEPENDENCIES (build.gradle) =======================
+// implementation "androidx.navigation:navigation-compose:2.7.7"
+// implementation "androidx.compose.material:material-icons-extended:1.6.8"
+// (Use the latest stable versions available.)
+// ================================================================================
+
+// ======================= FILE: MainActivity.kt =======================
+package com.aiforge.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.aiforge.app.ui.theme.AiForgeTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            AiForgeTheme(darkTheme = true) {
+                Surface(modifier = Modifier) {
+                    AiForgeApp()
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: AiForgeApp.kt =======================
+package com.aiforge.app
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PrecisionManufacturing
+import androidx.compose.material.icons.filled.ViewInAr
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.aiforge.app.ui.components.AiForgeBottomBar
+import com.aiforge.app.ui.screens.AssistantScreen
+import com.aiforge.app.ui.screens.BillingScreen
+import com.aiforge.app.ui.screens.CreateScreen
+import com.aiforge.app.ui.screens.HomeScreen
+import com.aiforge.app.ui.screens.LibraryScreen
+import com.aiforge.app.ui.screens.SettingsScreen
+import com.aiforge.app.ui.screens.StudioScreen
+import androidx.compose.ui.graphics.vector.ImageVector
+
+sealed class AppRoute(val route: String) {
+    data object Home : AppRoute("home")
+    data object Create : AppRoute("create")
+    data object Studio : AppRoute("studio")
+    data object Assistant : AppRoute("assistant")
+    data object Library : AppRoute("library")
+    data object Billing : AppRoute("billing")
+    data object Settings : AppRoute("settings")
+}
+
+data class BottomNavItem(
+    val route: String,
+    val label: String,
+    val icon: ImageVector
+)
+
+@Composable
+fun AiForgeApp() {
+    val navController = rememberNavController()
+
+    val bottomItems = listOf(
+        BottomNavItem(AppRoute.Home.route, "Home", Icons.Default.Home),
+        BottomNavItem(AppRoute.Create.route, "Create", Icons.Default.AutoAwesome),
+        BottomNavItem(AppRoute.Studio.route, "Studio", Icons.Default.ViewInAr),
+        BottomNavItem(AppRoute.Assistant.route, "Assistant", Icons.Default.PrecisionManufacturing),
+        BottomNavItem(AppRoute.Library.route, "Library", Icons.Default.MenuBook)
+    )
+
+    val navBackStackEntry = navController.currentBackStackEntryAsState().value
+    val currentRoute = navBackStackEntry?.destination?.route
+    val showBottomBar = currentRoute in bottomItems.map { it.route }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                AiForgeBottomBar(
+                    items = bottomItems,
+                    currentRoute = currentRoute,
+                    onItemClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = AppRoute.Home.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(AppRoute.Home.route) {
+                HomeScreen(
+                    onOpenBilling = { navController.navigate(AppRoute.Billing.route) },
+                    onOpenSettings = { navController.navigate(AppRoute.Settings.route) },
+                    onOpenCreate = { navController.navigate(AppRoute.Create.route) }
+                )
+            }
+            composable(AppRoute.Create.route) {
+                CreateScreen(
+                    onOpenBilling = { navController.navigate(AppRoute.Billing.route) },
+                    onOpenSettings = { navController.navigate(AppRoute.Settings.route) }
+                )
+            }
+            composable(AppRoute.Studio.route) {
+                StudioScreen(
+                    onOpenBilling = { navController.navigate(AppRoute.Billing.route) },
+                    onOpenSettings = { navController.navigate(AppRoute.Settings.route) }
+                )
+            }
+            composable(AppRoute.Assistant.route) {
+                AssistantScreen(
+                    onOpenBilling = { navController.navigate(AppRoute.Billing.route) },
+                    onOpenSettings = { navController.navigate(AppRoute.Settings.route) }
+                )
+            }
+            composable(AppRoute.Library.route) {
+                LibraryScreen(
+                    onOpenBilling = { navController.navigate(AppRoute.Billing.route) },
+                    onOpenSettings = { navController.navigate(AppRoute.Settings.route) }
+                )
+            }
+            composable(AppRoute.Billing.route) {
+                BillingScreen()
+            }
+            composable(AppRoute.Settings.route) {
+                SettingsScreen()
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/theme/Color.kt =======================
+package com.aiforge.app.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val BgPrimary = Color(0xFF071018)
+val BgSecondary = Color(0xFF0B1522)
+val SurfaceGlass = Color(0xCC101D2D)
+val SurfaceCard = Color(0xFF122235)
+val SurfaceElevated = Color(0xFF162A40)
+
+val CyanPrimary = Color(0xFF47D7FF)
+val EmeraldAccent = Color(0xFF29E7A1)
+val VioletAccent = Color(0xFF8D72FF)
+val WarningAmber = Color(0xFFFFB74D)
+val ErrorCrimson = Color(0xFFFF4D6D)
+
+val TextPrimary = Color(0xFFF4FBFF)
+val TextSecondary = Color(0xFF9CB2C9)
+val OutlineSubtle = Color(0xFF21425F)
+val Success = Color(0xFF2BE38C)
+
+// ======================= FILE: ui/theme/Type.kt =======================
+package com.aiforge.app.ui.theme
+
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+val AiForgeTypography = Typography(
+    headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+    headlineMedium = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
+    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+)
+
+// ======================= FILE: ui/theme/Theme.kt =======================
+package com.aiforge.app.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+
+private val DarkColors = darkColorScheme(
+    primary = CyanPrimary,
+    secondary = EmeraldAccent,
+    tertiary = VioletAccent,
+    background = BgPrimary,
+    surface = SurfaceCard,
+    error = ErrorCrimson,
+    onPrimary = BgPrimary,
+    onSecondary = BgPrimary,
+    onBackground = TextPrimary,
+    onSurface = TextPrimary,
+    onError = TextPrimary
+)
+
+@Composable
+fun AiForgeTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    MaterialTheme(
+        colorScheme = DarkColors,
+        typography = AiForgeTypography,
+        content = content
+    )
+}
+
+// ======================= FILE: ui/components/Backgrounds.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.aiforge.app.ui.theme.BgPrimary
+import com.aiforge.app.ui.theme.BgSecondary
+import com.aiforge.app.ui.theme.CyanPrimary
+import com.aiforge.app.ui.theme.EmeraldAccent
+
+@Composable
+fun MatrixCinematicBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(BgPrimary, BgSecondary, BgPrimary)
+                )
+            )
+            .drawBehind {
+                val glowColors = listOf(
+                    EmeraldAccent.copy(alpha = 0.10f),
+                    CyanPrimary.copy(alpha = 0.08f),
+                    Color.Transparent
+                )
+
+                drawCircle(
+                    brush = Brush.radialGradient(glowColors),
+                    radius = size.minDimension * 0.45f,
+                    center = Offset(size.width * 0.2f, size.height * 0.15f)
+                )
+
+                drawCircle(
+                    brush = Brush.radialGradient(glowColors.reversed()),
+                    radius = size.minDimension * 0.5f,
+                    center = Offset(size.width * 0.85f, size.height * 0.3f)
+                )
+
+                val lineCount = 28
+                val spacing = size.width / lineCount
+                for (i in 0..lineCount) {
+                    val x = i * spacing
+                    drawLine(
+                        color = if (i % 4 == 0) EmeraldAccent.copy(alpha = 0.10f) else CyanPrimary.copy(alpha = 0.04f),
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = if (i % 4 == 0) 1.8f else 1f
+                    )
+                }
+            }
+    ) {
+        content()
+    }
+}
+
+// ======================= FILE: ui/components/Cards.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.theme.CyanPrimary
+import com.aiforge.app.ui.theme.OutlineSubtle
+import com.aiforge.app.ui.theme.SurfaceGlass
+
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable BoxScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = SurfaceGlass,
+        tonalElevation = 6.dp,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, OutlineSubtle.copy(alpha = 0.9f))
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(CyanPrimary.copy(alpha = 0.04f), SurfaceGlass)
+                    )
+                )
+                .padding(contentPadding)
+        ) {
+            content()
+        }
+    }
+}
+
+// ======================= FILE: ui/components/Buttons.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.theme.BgPrimary
+import com.aiforge.app.ui.theme.CyanPrimary
+import com.aiforge.app.ui.theme.OutlineSubtle
+import com.aiforge.app.ui.theme.TextPrimary
+
+@Composable
+fun NeonPrimaryButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = CyanPrimary,
+            contentColor = BgPrimary
+        )
+    ) {
+        Text(text)
+    }
+}
+
+@Composable
+fun GlassOutlinedButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, OutlineSubtle),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = TextPrimary
+        )
+    ) {
+        Text(text)
+    }
+}
+
+// ======================= FILE: ui/components/Bars.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.aiforge.app.BottomNavItem
+import com.aiforge.app.ui.theme.BgSecondary
+import com.aiforge.app.ui.theme.CyanPrimary
+import com.aiforge.app.ui.theme.SurfaceCard
+import com.aiforge.app.ui.theme.TextSecondary
+
+@Composable
+fun AiForgeBottomBar(
+    items: List<BottomNavItem>,
+    currentRoute: String?,
+    onItemClick: (String) -> Unit
+) {
+    NavigationBar(
+        containerColor = BgSecondary,
+        tonalElevation = 10.dp
+    ) {
+        items.forEach { item ->
+            NavigationBarItem(
+                selected = currentRoute == item.route,
+                onClick = { onItemClick(item.route) },
+                icon = { Icon(item.icon, contentDescription = item.label) },
+                label = { Text(item.label) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = CyanPrimary,
+                    selectedTextColor = CyanPrimary,
+                    indicatorColor = SurfaceCard,
+                    unselectedIconColor = TextSecondary,
+                    unselectedTextColor = TextSecondary
+                )
+            )
+        }
+    }
+}
+
+// ======================= FILE: ui/components/AppBars.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.aiforge.app.ui.theme.TextPrimary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AiForgeTopBar(
+    title: String,
+    onSettingsClick: () -> Unit,
+    onBillingClick: () -> Unit
+) {
+    CenterAlignedTopAppBar(
+        title = { Text(text = title, color = TextPrimary) },
+        actions = {
+            IconButton(onClick = onBillingClick) {
+                Icon(Icons.Outlined.AccountCircle, contentDescription = "Billing/Profile")
+            }
+            IconButton(onClick = onSettingsClick) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+            }
+        }
+    )
+}
+
+// ======================= FILE: ui/components/Status.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+import com.aiforge.app.ui.theme.WarningAmber
+
+@Composable
+fun CompactWarningBanner(
+    title: String,
+    message: String,
+    actionLabel: String = "Retry",
+    onActionClick: () -> Unit = {}
+) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .width(10.dp)
+                        .height(10.dp)
+                        .background(WarningAmber, CircleShape)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            Spacer(modifier = Modifier.height(12.dp))
+            GlassOutlinedButton(text = actionLabel, onClick = onActionClick)
+        }
+    }
+}
+
+@Composable
+fun StatusToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(title, color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (checked) "Enabled for better cinematic results" else "Disabled",
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+// ======================= FILE: ui/components/Chips.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.theme.CyanPrimary
+import com.aiforge.app.ui.theme.SurfaceCard
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StylePresetChips(
+    presets: List<String>,
+    selected: String,
+    onSelected: (String) -> Unit
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        presets.forEach { preset ->
+            FilterChip(
+                selected = selected == preset,
+                onClick = { onSelected(preset) },
+                label = { Text(preset) },
+                shape = RoundedCornerShape(16.dp),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = CyanPrimary.copy(alpha = 0.18f),
+                    selectedLabelColor = TextPrimary,
+                    containerColor = SurfaceCard,
+                    labelColor = TextSecondary
+                )
+            )
+        }
+    }
+}
+
+// ======================= FILE: ui/components/Selectors.kt =======================
+package com.aiforge.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@Composable
+fun GenerationOptionsRow(
+    options: List<Pair<String, String>>
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (label, value) ->
+            GlassCard(
+                modifier = Modifier.weight(1f),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)
+            ) {
+                Column {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                    Text(value, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/HomeScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.AiForgeTopBar
+import com.aiforge.app.ui.components.CompactWarningBanner
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.components.NeonPrimaryButton
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@Composable
+fun HomeScreen(
+    onOpenBilling: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenCreate: () -> Unit
+) {
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            AiForgeTopBar(
+                title = "AiForge",
+                onSettingsClick = onOpenSettings,
+                onBillingClick = onOpenBilling
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Text("Welcome back", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text("Create cinematic AI content with a cleaner studio workflow.", style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassCard(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Text("Credits", color = TextSecondary)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text("1,280", color = TextPrimary, style = MaterialTheme.typography.headlineSmall)
+                            }
+                        }
+                        GlassCard(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Text("Sync", color = TextSecondary)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text("Online", color = TextPrimary, style = MaterialTheme.typography.headlineSmall)
+                            }
+                        }
+                    }
+                }
+                item {
+                    Text("Quick Actions", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassCard(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Text("Create", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Image, video, audio, 3D", color = TextSecondary)
+                            }
+                        }
+                        GlassCard(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Text("Assistant", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Prompt help and routing", color = TextSecondary)
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassCard(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Text("Studio", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Project workflow and edits", color = TextSecondary)
+                            }
+                        }
+                        GlassCard(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Text("3D Print", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Model ideas and exports", color = TextSecondary)
+                            }
+                        }
+                    }
+                }
+                item {
+                    NeonPrimaryButton(text = "Start Creating", onClick = onOpenCreate)
+                }
+                item {
+                    Text("Recent Projects", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                }
+                item {
+                    val projects = listOf("Neo City", "Samurai Rain", "Forge Voice", "Print Drone")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(projects) { item ->
+                            GlassCard(modifier = Modifier.width(180.dp)) {
+                                Column {
+                                    Text(item, color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Edited 2h ago", color = TextSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    CompactWarningBanner(
+                        title = "System status",
+                        message = "All primary creative services are available. Sync latency is low."
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/CreateScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.AiForgeTopBar
+import com.aiforge.app.ui.components.CompactWarningBanner
+import com.aiforge.app.ui.components.GenerationOptionsRow
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.GlassOutlinedButton
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.components.NeonPrimaryButton
+import com.aiforge.app.ui.components.StatusToggleRow
+import com.aiforge.app.ui.components.StylePresetChips
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CreateScreen(
+    onOpenBilling: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val createModes = listOf("Image", "Video", "Audio", "3D")
+    val presets = listOf("Cinematic", "Hyper-real", "Anime", "Cyberpunk", "Product", "Portrait")
+    val outputs = listOf("Output A", "Output B", "Output C")
+
+    var selectedTab by remember { mutableStateOf(0) }
+    var selectedPreset by remember { mutableStateOf("Cinematic") }
+    var prompt by remember { mutableStateOf("") }
+    var autoEnhance by remember { mutableStateOf(true) }
+
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            AiForgeTopBar(
+                title = "Create",
+                onSettingsClick = onOpenSettings,
+                onBillingClick = onOpenBilling
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    PrimaryTabRow(selectedTabIndex = selectedTab) {
+                        createModes.forEachIndexed { index, title ->
+                            Tab(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                text = { Text(title) }
+                            )
+                        }
+                    }
+                }
+                item {
+                    GlassCard {
+                        Column {
+                            Text("Style Presets", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            StylePresetChips(
+                                presets = presets,
+                                selected = selectedPreset,
+                                onSelected = { selectedPreset = it }
+                            )
+                        }
+                    }
+                }
+                item {
+                    GlassCard {
+                        Column {
+                            Text("Prompt", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = prompt,
+                                onValueChange = { prompt = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 5,
+                                label = { Text("Describe what you want to generate") }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GlassOutlinedButton(text = "Attach", onClick = {})
+                                GlassOutlinedButton(text = "Camera", onClick = {})
+                                GlassOutlinedButton(text = "Mic", onClick = {})
+                            }
+                        }
+                    }
+                }
+                item {
+                    GenerationOptionsRow(
+                        options = listOf(
+                            "Model" to "Flash",
+                            "Ratio" to "16:9",
+                            "Quality" to "High",
+                            "Camera" to "Cinema"
+                        )
+                    )
+                }
+                item {
+                    GlassCard {
+                        StatusToggleRow(
+                            title = "Auto-enhance prompt",
+                            checked = autoEnhance,
+                            onCheckedChange = { autoEnhance = it }
+                        )
+                    }
+                }
+                item {
+                    NeonPrimaryButton(text = "Generate Now", onClick = {})
+                }
+                item {
+                    CompactWarningBanner(
+                        title = "Service warning",
+                        message = "Generation service check recommended. App Check or backend routing may need review.",
+                        actionLabel = "Details",
+                        onActionClick = {}
+                    )
+                }
+                item {
+                    Text("Recent Outputs", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(outputs) { item ->
+                            GlassCard(modifier = Modifier.width(180.dp)) {
+                                Column {
+                                    Text(item, color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("$selectedPreset • ${createModes[selectedTab]}", color = TextSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/BillingScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.GlassOutlinedButton
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.components.NeonPrimaryButton
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BillingScreen() {
+    var selectedCycle by remember { mutableStateOf(0) }
+    val cycles = listOf("Monthly", "Yearly")
+
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text("Billing & Plans", color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Choose a premium plan or add credits for faster creation.", color = TextSecondary)
+            }
+
+            item {
+                PrimaryTabRow(selectedTabIndex = selectedCycle) {
+                    cycles.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedCycle == index,
+                            onClick = { selectedCycle = index },
+                            text = { Text(title) }
+                        )
+                    }
+                }
+            }
+
+            item {
+                PlanCard(
+                    name = "Free",
+                    price = "$0",
+                    features = listOf("Basic generations", "Limited projects", "Standard queue"),
+                    buttonText = "Current Plan",
+                    highlighted = false
+                )
+            }
+
+            item {
+                PlanCard(
+                    name = "Pro",
+                    price = if (selectedCycle == 0) "$9.99" else "$99.99",
+                    features = listOf("Faster outputs", "Premium styles", "More storage", "Prompt enhance"),
+                    buttonText = "Upgrade",
+                    highlighted = true
+                )
+            }
+
+            item {
+                PlanCard(
+                    name = "Studio",
+                    price = if (selectedCycle == 0) "$19.99" else "$199.99",
+                    features = listOf("3D tools", "Advanced assistant", "Workflow exports", "Priority rendering"),
+                    buttonText = "Go Studio",
+                    highlighted = false
+                )
+            }
+
+            item {
+                GlassCard {
+                    Column {
+                        Text("Credit Packs", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassOutlinedButton(text = "100 Credits", onClick = {})
+                            GlassOutlinedButton(text = "500 Credits", onClick = {})
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        GlassOutlinedButton(text = "1000 Credits", onClick = {})
+                    }
+                }
+            }
+
+            item {
+                NeonPrimaryButton(text = "Restore Purchases", onClick = {})
+            }
+
+            item {
+                Text("Managed securely through Google Play.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(
+    name: String,
+    price: String,
+    features: List<String>,
+    buttonText: String,
+    highlighted: Boolean
+) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Text(name, color = TextPrimary, style = MaterialTheme.typography.headlineSmall)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(price, color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            features.forEach { feature ->
+                Text("• $feature", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            if (highlighted) {
+                NeonPrimaryButton(text = buttonText, onClick = {})
+            } else {
+                GlassOutlinedButton(text = buttonText, onClick = {}, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/StudioScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.AiForgeTopBar
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@Composable
+fun StudioScreen(
+    onOpenBilling: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            AiForgeTopBar(title = "Studio", onSettingsClick = onOpenSettings, onBillingClick = onOpenBilling)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    GlassCard {
+                        Column {
+                            Text("Studio Workspace", color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("All your creation tools in one place. This screen will hold the multi‑mode editor for images, video, audio, and 3D.", color = TextSecondary)
+                        }
+                    }
+                }
+                item {
+                    GlassCard {
+                        Column {
+                            Text("Project Timeline", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Placeholder for video/audio track and history.", color = TextSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/AssistantScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.AiForgeTopBar
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.GlassOutlinedButton
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.components.NeonPrimaryButton
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AssistantScreen(
+    onOpenBilling: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    var message by remember { mutableStateOf("") }
+
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            AiForgeTopBar(title = "Assistant", onSettingsClick = onOpenSettings, onBillingClick = onOpenBilling)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    GlassCard {
+                        Column {
+                            Text("AI Assistant", color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Ask anything about creating images, video, audio, or 3D models. The assistant will help refine prompts and suggest styles.", color = TextSecondary)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            OutlinedTextField(
+                                value = message,
+                                onValueChange = { message = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Type your request") }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            NeonPrimaryButton(text = "Send", onClick = { /* Hook to Gemini */ })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/LibraryScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.AiForgeTopBar
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@Composable
+fun LibraryScreen(
+    onOpenBilling: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            AiForgeTopBar(title = "Library", onSettingsClick = onOpenSettings, onBillingClick = onOpenBilling)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    GlassCard {
+                        Column {
+                            Text("Library", color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Your generated assets, presets, and saved projects will appear here.", color = TextSecondary)
+                        }
+                    }
+                }
+                // Placeholder items
+                items(5) { index ->
+                    GlassCard {
+                        Column {
+                            Text("Project ${index + 1}", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                            Text("Last edited just now", color = TextSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ======================= FILE: ui/screens/SettingsScreen.kt =======================
+package com.aiforge.app.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.aiforge.app.ui.components.GlassCard
+import com.aiforge.app.ui.components.MatrixCinematicBackground
+import com.aiforge.app.ui.theme.TextPrimary
+import com.aiforge.app.ui.theme.TextSecondary
+
+@Composable
+fun SettingsScreen() {
+    MatrixCinematicBackground(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text("Settings", color = TextPrimary, style = MaterialTheme.typography.headlineMedium)
+            }
+            item {
+                GlassCard {
+                    Column {
+                        Text("Account", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                        Text("Email, profile, sync preferences", color = TextSecondary)
+                    }
+                }
+            }
+            item {
+                GlassCard {
+                    Column {
+                        Text("Notifications", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                        Text("Generation alerts, updates, tips", color = TextSecondary)
+                    }
+                }
+            }
+            item {
+                GlassCard {
+                    Column {
+                        Text("Privacy & Security", color = TextPrimary, style = MaterialTheme.typography.titleLarge)
+                        Text("Manage data, export, account deletion", color = TextSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+```

@@ -1,0 +1,353 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCreation(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.type is string && data.type in ['IMAGE', 'VIDEO', 'MODEL_3D', 'MUSIC', 'AVATAR'] &&
+             data.prompt is string && data.prompt.size() <= 2000 &&
+             data.timestamp is int &&
+             (!('localFilePath' in data) || (data.localFilePath is string && data.localFilePath.size() <= 500)) &&
+             (!('parameters' in data) || (data.parameters is string && data.parameters.size() <= 1000)) &&
+             (!('previewColorHex' in data) || (data.previewColorHex is string && data.previewColorHex.size() <= 16)) &&
+             (!('isFavorite' in data) || data.isFavorite is bool) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidPublicCreation(data) {
+      return data.authorUid is string && data.authorUid.size() > 0 &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100 &&
+             data.authorHandle is string && data.authorHandle.size() > 0 && data.authorHandle.size() <= 100 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.type is string && data.type in ['IMAGE', 'VIDEO', 'MODEL_3D', 'MUSIC', 'AVATAR'] &&
+             data.priceUsd is number && data.priceUsd >= 0.0 && data.priceUsd <= 10000.0 &&
+             data.priceLabel is string && data.priceLabel.size() > 0 && data.priceLabel.size() <= 32 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.promptUsed is string && data.promptUsed.size() <= 2000 &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.isForSale is bool &&
+             (!('likedUserIds' in data) || data.likedUserIds is list) &&
+             (!('commentsCount' in data) || data.commentsCount is int) &&
+             (!('accentColorHex' in data) || (data.accentColorHex is string && data.accentColorHex.size() <= 16)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidCreationComment(data) {
+      return data.creationId is string && data.creationId.size() > 0 && data.creationId.size() <= 128 &&
+             data.authorUid is string && data.authorUid == request.auth.uid &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100 &&
+             data.authorHandle is string && data.authorHandle.size() > 0 && data.authorHandle.size() <= 100 &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMarketplaceSale(data) {
+      return data.sellerUid is string && data.sellerUid.size() > 0 &&
+             data.buyerUid is string && data.buyerUid.size() > 0 &&
+             data.creationId is string && data.creationId.size() > 0 &&
+             data.itemTitle is string && data.itemTitle.size() > 0 && data.itemTitle.size() <= 200 &&
+             data.itemType is string && data.itemType.size() > 0 &&
+             data.priceUsd is number && data.priceUsd >= 0.0 &&
+             data.priceLabel is string && data.priceLabel.size() > 0 &&
+             data.timestamp is int &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCreatorStats(data) {
+      return data.userId is string && data.userId.size() > 0 &&
+             data.totalRevenueUsd is number && data.totalRevenueUsd >= 0.0 &&
+             data.totalSalesCount is int && data.totalSalesCount >= 0 &&
+             data.totalViewsCount is int && data.totalViewsCount >= 0 &&
+             data.totalLikesCount is int && data.totalLikesCount >= 0 &&
+             (!('creatorLevel' in data) || (data.creatorLevel is int && data.creatorLevel >= 1)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTokenPurchase(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.orderId is string && data.orderId.size() > 0 && data.orderId.size() <= 64 &&
+             data.packageId is string && data.packageId.size() > 0 && data.packageId.size() <= 64 &&
+             data.packageTitle is string && data.packageTitle.size() > 0 && data.packageTitle.size() <= 120 &&
+             data.tokensAdded is int && data.tokensAdded > 0 && data.tokensAdded <= 100000 &&
+             data.priceLabel is string && data.priceLabel.size() > 0 && data.priceLabel.size() <= 32 &&
+             data.purchasedWithoutSubscription is bool &&
+             data.status is string && data.status in ['COMPLETED', 'VERIFIED', 'REFUNDED'] &&
+             data.timestamp is int;
+    }
+
+    function isValidSubscriptionStatus(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.activePlanId is string && data.activePlanId.size() > 0 && data.activePlanId.size() <= 64 &&
+             data.isPaidSubscriptionActive is bool &&
+             data.sparkTokens is int && data.sparkTokens >= 0 && data.sparkTokens <= 10000000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMonthlyUsage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 160 &&
+             data.canonicalEmail is string && data.canonicalEmail.size() <= 160 &&
+             data.emailVerified is bool &&
+             data.deviceFingerprint is string && data.deviceFingerprint.size() > 0 && data.deviceFingerprint.size() <= 64 &&
+             data.utcMonth is string && data.utcMonth.size() > 0 && data.utcMonth.size() <= 16 &&
+             data.usedGenerations is int && data.usedGenerations >= 0 && data.usedGenerations <= 10000000 &&
+             data.monthlyLimit is int && data.monthlyLimit >= 0 && data.monthlyLimit <= 10000000 &&
+             data.limitReached is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLegalAgreement(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 160 &&
+             data.acceptedPrivacyPolicy is bool && data.acceptedPrivacyPolicy == true &&
+             data.acceptedTermsOfService is bool && data.acceptedTermsOfService == true &&
+             data.policyVersion is string && data.policyVersion.size() > 0 && data.policyVersion.size() <= 32 &&
+             data.deviceFingerprint is string && data.deviceFingerprint.size() > 0 && data.deviceFingerprint.size() <= 64 &&
+             data.acceptedAtTimestamp is int && data.acceptedAtTimestamp >= 0 &&
+             data.acceptedAt is timestamp && data.acceptedAt <= request.time;
+    }
+
+    function isValidGenerationLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.userEmail is string && data.userEmail.size() <= 160 &&
+             data.modeLabel is string && data.modeLabel.size() > 0 && data.modeLabel.size() <= 48 &&
+             data.promptSummary is string && data.promptSummary.size() <= 300 &&
+             data.modelUsed is string && data.modelUsed.size() > 0 && data.modelUsed.size() <= 80 &&
+             data.utcMonth is string && data.utcMonth.size() > 0 && data.utcMonth.size() <= 16 &&
+             data.timestamp is int && data.timestamp >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCreditTransaction(data) {
+      return data.transactionId is string && data.transactionId.size() > 0 && data.transactionId.size() <= 128 &&
+             data.userId is string && data.userId == request.auth.uid &&
+             data.amount is int &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 48 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.resultingBalance is int && data.resultingBalance >= 0 &&
+             data.timestamp is int && data.timestamp >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidMetaAdCampaign(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.budgetTier is string && data.budgetTier.size() > 0 && data.budgetTier.size() <= 32 &&
+             data.estimatedReach is int && data.estimatedReach >= 0 &&
+             data.facebookFeedActive is bool &&
+             data.igReelsActive is bool &&
+             data.marketplaceActive is bool &&
+             data.audienceNetActive is bool &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    // Public Creations Collection
+    match /public_creations/{creationId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(creationId) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidPublicCreation(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(creationId) &&
+                       isValidPublicCreation(incoming()) &&
+                       (
+                         isOwner(existing().authorUid) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'likedUserIds', 'commentsCount', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isOwner(existing().authorUid);
+
+      match /comments/{commentId} {
+        allow get, list: if isSignedIn();
+
+        allow create: if isSignedIn() &&
+                         isValidId(commentId) &&
+                         incoming().authorUid == request.auth.uid &&
+                         isValidCreationComment(incoming());
+
+        allow delete: if isSignedIn() && (isOwner(existing().authorUid) || isOwner(get(/databases/$(database)/documents/public_creations/$(creationId)).data.authorUid));
+      }
+    }
+
+    // User Marketplace Sales
+    match /users/{userId}/marketplace_sales/{saleId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(saleId) &&
+                       isValidMarketplaceSale(incoming()) &&
+                       incoming().buyerUid == request.auth.uid &&
+                       incoming().sellerUid == userId;
+    }
+
+    // User Creator Stats
+    match /users/{userId}/creator_stats/{docId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isSignedIn() &&
+                               isValidId(docId) &&
+                               isValidCreatorStats(incoming()) &&
+                               incoming().userId == userId;
+    }
+
+    // User Creations
+    match /users/{userId}/creations/{creationId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(creationId) &&
+                       isValidCreation(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'title', 'type', 'prompt', 'timestamp', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'type', 'prompt', 'timestamp', 'localFilePath', 'parameters', 'previewColorHex', 'isFavorite', 'createdAt', 'updatedAt']);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(creationId) &&
+                       isValidCreation(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'prompt', 'localFilePath', 'parameters', 'previewColorHex', 'isFavorite', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(creationId);
+    }
+
+    match /users/{userId}/purchases/{orderId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(orderId) &&
+                       isValidTokenPurchase(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['userId', 'orderId', 'packageId', 'packageTitle', 'tokensAdded', 'priceLabel', 'purchasedWithoutSubscription', 'status', 'timestamp', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'orderId', 'packageId', 'packageTitle', 'tokensAdded', 'priceLabel', 'purchasedWithoutSubscription', 'status', 'timestamp', 'createdAt']);
+
+      allow delete: if isOwner(userId) && isValidId(orderId);
+    }
+
+    match /users/{userId}/subscription/{docId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(docId) &&
+                               isValidSubscriptionStatus(incoming()) &&
+                               incoming().keys().hasAll(['userId', 'activePlanId', 'isPaidSubscriptionActive', 'sparkTokens', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['userId', 'activePlanId', 'isPaidSubscriptionActive', 'sparkTokens', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/usage/{usageId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(usageId) &&
+                               isValidMonthlyUsage(incoming()) &&
+                               incoming().keys().hasAll(['userId', 'email', 'canonicalEmail', 'emailVerified', 'deviceFingerprint', 'utcMonth', 'usedGenerations', 'monthlyLimit', 'limitReached', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['userId', 'email', 'canonicalEmail', 'emailVerified', 'deviceFingerprint', 'utcMonth', 'usedGenerations', 'monthlyLimit', 'limitReached', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(usageId);
+    }
+
+    match /users/{userId}/legal/{agreementId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(agreementId) &&
+                               isValidLegalAgreement(incoming()) &&
+                               incoming().keys().hasAll(['userId', 'email', 'acceptedPrivacyPolicy', 'acceptedTermsOfService', 'policyVersion', 'deviceFingerprint', 'acceptedAtTimestamp', 'acceptedAt']) &&
+                               incoming().keys().hasOnly(['userId', 'email', 'acceptedPrivacyPolicy', 'acceptedTermsOfService', 'policyVersion', 'deviceFingerprint', 'acceptedAtTimestamp', 'acceptedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(agreementId);
+    }
+
+    match /users/{userId}/generation_logs/{logId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       isValidGenerationLog(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'modeLabel', 'promptSummary', 'modelUsed', 'utcMonth', 'timestamp', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'modeLabel', 'promptSummary', 'modelUsed', 'utcMonth', 'timestamp', 'createdAt']);
+
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    // User Credit Ledger Transactions
+    match /users/{userId}/transactions/{txId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(txId) &&
+                       isValidCreditTransaction(incoming()) &&
+                       incoming().keys().hasAll(['transactionId', 'userId', 'amount', 'category', 'description', 'resultingBalance', 'timestamp', 'createdAt']) &&
+                       incoming().keys().hasOnly(['transactionId', 'userId', 'amount', 'category', 'description', 'resultingBalance', 'timestamp', 'createdAt']);
+
+      allow delete: if isOwner(userId) && isValidId(txId);
+    }
+
+    // User Admin AI Provider Config
+    match /users/{userId}/admin_config/{docId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(docId) &&
+                               isValidAdminConfig(incoming());
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    // User Meta Ad Campaign Config
+    match /users/{userId}/meta_ad_campaigns/{docId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(docId) &&
+                               isValidMetaAdCampaign(incoming());
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    // Diagnostics Health Check (authenticated get only)
+    match /system_health/{docId} {
+      allow get: if isSignedIn();
+    }
+  }
+}

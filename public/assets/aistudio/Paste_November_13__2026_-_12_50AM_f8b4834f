@@ -1,0 +1,630 @@
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.delay
+import kotlin.math.*
+import kotlin.random.Random
+
+private const val COSMOS_LIFE = 5f // seconds a ripple lives
+private val CosmosCyan = Color(0xFF4DF3FF)
+
+// ───────────── DATA ─────────────
+private enum class CKind { SUN, ROCKY, GAS, ICE, ASTEROID, COMET }
+
+private class CBody(
+    val name: String, val kind: CKind, val rel: Float,
+    val c1: Color, val c2: Color, val c3: Color,
+    val rings: Int = 0, val bands: Boolean = false
+) {
+    val shape = FloatArray(9) { 0.72f + Random(name.hashCode() + it).nextFloat() * 0.45f }
+}
+
+private class CFlight(val body: CBody) {
+    var start = Offset.Zero; var end = Offset.Zero
+    var t0 = 0f; var dur = 0f; var depth = .5f; var radius = 10f; var spin = 0f
+}
+
+private class CRipple(val c: Offset, val t0: Float, val power: Float)
+private class CWell(val c: Offset, val r: Float)
+private class CStar(val x: Float, val y: Float, val size: Float, val phase: Float, val speed: Float, val tint: Color)
+private class CShoot(val start: Offset, val dir: Offset, val t0: Float, val dur: Float, val len: Float)
+private class CFact(val title: String, val tag: String, val text: String)
+
+private val cBodies = listOf(
+    CBody("Sun", CKind.SUN, .50f, Color(0xFFFFFBE0), Color(0xFFFFC53D), Color(0xFFE8520F)),
+    CBody("Mercury", CKind.ROCKY, .035f, Color(0xFFB9B2A8), Color(0xFF8C857C), Color(0xFF3A3632)),
+    CBody("Venus", CKind.ROCKY, .07f, Color(0xFFF2D9A0), Color(0xFFD9A864), Color(0xFF5B3F1E), bands = true),
+    CBody("Earth", CKind.ROCKY, .075f, Color(0xFF7FC8FF), Color(0xFF2467C9), Color(0xFF06173A)),
+    CBody("Mars", CKind.ROCKY, .05f, Color(0xFFFFA375), Color(0xFFC1502E), Color(0xFF3F1608)),
+    CBody("Jupiter", CKind.GAS, .21f, Color(0xFFF1D8B8), Color(0xFFC99863), Color(0xFF4A2E1A), bands = true),
+    CBody("Saturn", CKind.GAS, .15f, Color(0xFFF7E3B0), Color(0xFFD8B877), Color(0xFF4F3C1E), rings = 1, bands = true),
+    CBody("Uranus", CKind.ICE, .10f, Color(0xFFC8F4F6), Color(0xFF7FD3DB), Color(0xFF1B4A52), rings = 2),
+    CBody("Neptune", CKind.ICE, .095f, Color(0xFF8FB0FF), Color(0xFF3A55E0), Color(0xFF0A1050), bands = true),
+    CBody("Pluto", CKind.ROCKY, .03f, Color(0xFFEAD7C4), Color(0xFFB09478), Color(0xFF3A2D22)),
+    CBody("Comet", CKind.COMET, .02f, Color.White, Color.White, Color.White),
+    CBody("Rock A", CKind.ASTEROID, .025f, Color.Gray, Color.Gray, Color.DarkGray),
+    CBody("Rock B", CKind.ASTEROID, .035f, Color.Gray, Color.Gray, Color.DarkGray),
+    CBody("Rock C", CKind.ASTEROID, .02f, Color.Gray, Color.Gray, Color.DarkGray)
+)
+
+private val rockFact = CFact("Asteroid", "Rocky leftover",
+    "Most asteroids circle the Sun between Mars and Jupiter. All of them combined weigh less than Earth's Moon.")
+
+private val cFacts = mapOf(
+    "Sun" to CFact("The Sun", "Our star · 4.6 billion years old",
+        "The Sun holds 99.86% of all the mass in the solar system. Its light takes about 8 minutes 20 seconds to reach Earth."),
+    "Mercury" to CFact("Mercury", "Planet · 0.39 AU from the Sun",
+        "The smallest planet. One day, sunrise to sunrise, lasts about 176 Earth days, longer than its 88-day year."),
+    "Venus" to CFact("Venus", "Planet · 0.72 AU from the Sun",
+        "The hottest planet at around 465 °C, hotter than Mercury. It also spins backwards compared with most planets."),
+    "Earth" to CFact("Earth", "Planet · 1 AU from the Sun",
+        "The only world known to host life. The Moon drifts about 3.8 cm farther away every year."),
+    "Mars" to CFact("Mars", "Planet · 1.52 AU from the Sun",
+        "Home to Olympus Mons, the tallest known volcano: about 22 km high, roughly 2.5 times Everest."),
+    "Jupiter" to CFact("Jupiter", "Gas giant · 5.2 AU from the Sun",
+        "Its Great Red Spot is a storm wider than Earth that has raged for centuries. Over 1,300 Earths would fit inside."),
+    "Saturn" to CFact("Saturn", "Gas giant · 9.6 AU from the Sun",
+        "Less dense than water. Its rings span about 280,000 km, yet are often only about 10 meters thick."),
+    "Uranus" to CFact("Uranus", "Ice giant · 19.2 AU from the Sun",
+        "It rolls around the Sun tilted about 98°, so each pole gets roughly 42 years of sunlight, then 42 years of darkness."),
+    "Neptune" to CFact("Neptune", "Ice giant · 30 AU from the Sun",
+        "Winds reach about 2,000 km/h, the fastest in the solar system. One year there lasts 165 Earth years."),
+    "Pluto" to CFact("Pluto", "Dwarf planet · about 39 AU from the Sun",
+        "Reclassified as a dwarf planet in 2006. Its heart-shaped glacier is called Tombaugh Regio."),
+    "Comet" to CFact("Comet", "Icy visitor",
+        "A comet's tail always points away from the Sun, pushed by solar wind, even when the comet is flying away from it."),
+    "Rock A" to rockFact, "Rock B" to rockFact, "Rock C" to rockFact
+)
+
+// ───────────── PUBLIC: wrap your app in this ─────────────
+@Composable
+fun CosmosLayer(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val dpPx = LocalDensity.current.density
+    val haptic = LocalHapticFeedback.current
+    val owner = LocalContext.current as? LifecycleOwner
+    var t by remember { mutableFloatStateOf(0f) }
+    var muted by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(Size.Zero) }
+    var selected by remember { mutableStateOf<CBody?>(null) }
+    var lastSel by remember { mutableStateOf<CBody?>(null) }
+    val ripples = remember { mutableStateListOf<CRipple>() }
+    val shoots = remember { mutableStateListOf<CShoot>() }
+    val flights = remember { cBodies.map { CFlight(it) } }
+    val rnd = remember { Random(System.nanoTime()) }
+    val stars = remember {
+        val r = Random(40)
+        val tints = listOf(Color.White, Color(0xFFBBD4FF), Color(0xFFFFE9B8))
+        List(40) { CStar(r.nextFloat(), r.nextFloat(), .7f + r.nextFloat() * 1.6f,
+            r.nextFloat() * 6.28f, .8f + r.nextFloat() * 2.4f, tints[r.nextInt(3)]) }
+    }
+
+    fun burst(p: Offset, power: Float) {
+        if (ripples.size >= 9) ripples.removeAt(0)
+        ripples.add(CRipple(p, t, power))
+        val idx = ((1f - p.y / max(size.height, 1f)) * 6f).toInt().coerceIn(0, 5)
+        CosmosSound.ping(idx, .35f + .65f * power)
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
+    fun pick(p: Offset) {
+        val cam = camOffset(t, dpPx)
+        selected = flights.sortedByDescending { it.depth }.firstOrNull { f ->
+            f.dur > 0f && (flightPos(f, t, cam) - p).getDistance() <= max(f.radius * 1.15f, 24f * dpPx)
+        }?.body
+    }
+
+    // sound lifecycle
+    DisposableEffect(owner) {
+        CosmosSound.start()
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_PAUSE -> CosmosSound.pause()
+                Lifecycle.Event.ON_RESUME -> CosmosSound.resume()
+                else -> {}
+            }
+        }
+        owner?.lifecycle?.addObserver(obs)
+        onDispose { owner?.lifecycle?.removeObserver(obs); CosmosSound.release() }
+    }
+    LaunchedEffect(muted) { CosmosSound.setMuted(muted) }
+    LaunchedEffect(selected) {
+        val s = selected
+        if (s != null) { lastSel = s; delay(10_000); if (selected === s) selected = null }
+    }
+
+    // clock, flight respawn, ripples, shooting stars
+    LaunchedEffect(Unit) {
+        var last = 0L
+        var nextShoot = 2.5f
+        while (true) {
+            withFrameNanos { n ->
+                val dt = if (last == 0L) 0f else ((n - last) / 1e9f).coerceAtMost(.1f)
+                last = n; t += dt
+                if (size.width > 0f) {
+                    for (f in flights) {
+                        if (f.dur == 0f) spawnFlight(f, t, size.width, size.height, dpPx, rnd, true)
+                        else if (t - f.t0 > f.dur) spawnFlight(f, t, size.width, size.height, dpPx, rnd, false)
+                    }
+                    if (t > nextShoot) {
+                        val ang = (15f + rnd.nextFloat() * 40f) * PI.toFloat() / 180f
+                        val sgn = if (rnd.nextBoolean()) 1f else -1f
+                        val sx = if (sgn > 0) size.width * (-.1f + rnd.nextFloat() * .7f) else size.width * (.3f + rnd.nextFloat() * .8f)
+                        shoots.add(CShoot(Offset(sx, size.height * rnd.nextFloat() * .5f),
+                            Offset(cos(ang) * sgn, sin(ang)), t, .9f + rnd.nextFloat() * .6f,
+                            (110f + rnd.nextFloat() * 90f) * dpPx))
+                        nextShoot = t + 4f + rnd.nextFloat() * 6f
+                    }
+                }
+                if (ripples.isNotEmpty()) ripples.removeAll { t - it.t0 > COSMOS_LIFE }
+                if (shoots.isNotEmpty()) shoots.removeAll { t - it.t0 > it.dur }
+            }
+        }
+    }
+
+    Box(
+        modifier.fillMaxSize()
+            .onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    // Down is seen first (Initial) so ripples always fire. Everything after is read in the
+                    // Final pass, so a button or list that consumed the touch is not treated as a planet tap.
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    burst(down.position, 1f)
+                    var lastT = t; var lastP = down.position; var moved = 0f
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Final)
+                        val ch = ev.changes.firstOrNull() ?: break
+                        moved = max(moved, (ch.position - down.position).getDistance())
+                        if (!ch.pressed) {
+                            if (!ch.isConsumed && moved < 24f * dpPx) pick(ch.position)
+                            break
+                        }
+                        if (!ch.isConsumed && ch.positionChanged() && t - lastT > .16f &&
+                            (ch.position - lastP).getDistance() > 36f * dpPx
+                        ) { burst(ch.position, .55f); lastT = t; lastP = ch.position }
+                    }
+                }
+            }
+    ) {
+        Canvas(Modifier.fillMaxSize()) { drawCosmos(t, dpPx, stars, flights, ripples, shoots, selected) }
+        content()
+        AnimatedVisibility(
+            visible = selected != null,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 92.dp),
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 }
+        ) {
+            val fact = lastSel?.let { cFacts[it.name] }
+            if (fact != null) Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(20.dp)).background(Color(0xE6070B1E))
+                    .border(1.dp, CosmosCyan.copy(alpha = .5f), RoundedCornerShape(20.dp))
+                    .clickable { selected = null }.padding(18.dp)
+            ) {
+                Text(fact.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(fact.tag, color = CosmosCyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Text(fact.text, color = Color(0xFFE8EEF5), fontSize = 14.sp, lineHeight = 20.sp)
+            }
+        }
+        IconButton(
+            onClick = { muted = !muted },
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(6.dp).size(40.dp)
+        ) {
+            Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, "Sound",
+                tint = Color.White.copy(alpha = .7f))
+        }
+    }
+}
+
+// ───────────── CAMERA + POSITIONS ─────────────
+private fun camOffset(now: Float, dp: Float) = Offset(sin(now * .031f) * 20f * dp, cos(now * .023f) * 13f * dp)
+
+private fun flightPos(f: CFlight, now: Float, cam: Offset): Offset {
+    if (f.dur == 0f) return Offset(-99999f, -99999f)
+    val pr = ((now - f.t0) / f.dur).coerceIn(0f, 1f)
+    return f.start + (f.end - f.start) * pr + cam * (.3f + f.depth) // nearer bodies shift more: parallax
+}
+
+// ───────────── SPAWN ─────────────
+private fun spawnFlight(f: CFlight, now: Float, w: Float, h: Float, dp: Float, rnd: Random, initial: Boolean) {
+    val minDim = min(w, h)
+    f.depth = when (f.body.kind) { CKind.SUN -> .2f; CKind.COMET -> .85f; else -> .25f + rnd.nextFloat() * .75f }
+    f.radius = f.body.rel * minDim * (.5f + .6f * f.depth)
+    f.spin = (rnd.nextFloat() - .5f) * 2.4f
+    f.dur = if (f.body.kind == CKind.COMET) 20f + rnd.nextFloat() * 10f
+    else (20f + (1f - f.depth) * 85f + rnd.nextFloat() * 15f).coerceIn(20f, 120f)
+    val m = f.radius * (if (f.body.kind == CKind.COMET) 24f else 2.4f) + 60f * dp
+    fun edge(side: Int, a: Float) = when (side) {
+        0 -> Offset(-m, a * h); 1 -> Offset(w + m, a * h); 2 -> Offset(a * w, -m); else -> Offset(a * w, h + m)
+    }
+    val side = rnd.nextInt(4)
+    val opp = when (side) { 0 -> 1; 1 -> 0; 2 -> 3; else -> 2 }
+    val endSide = if (rnd.nextFloat() < .7f) opp else if (side < 2) 2 + rnd.nextInt(2) else rnd.nextInt(2)
+    f.start = edge(side, rnd.nextFloat()); f.end = edge(endSide, rnd.nextFloat())
+    f.t0 = if (initial) now - rnd.nextFloat() * f.dur * .9f else now + rnd.nextFloat() * 6f
+}
+
+// ───────────── SPACETIME WARP ─────────────
+private fun disp(p: Offset, now: Float, dp: Float, ripples: List<CRipple>, wells: List<CWell>?): Offset {
+    var dx = 2f * dp * sin(now * .5f + p.y / (80f * dp))
+    var dy = 2f * dp * cos(now * .45f + p.x / (90f * dp))
+    for (rp in ripples) {
+        val age = now - rp.t0
+        if (age < 0f || age > COSMOS_LIFE) continue
+        val vx = p.x - rp.c.x; val vy = p.y - rp.c.y
+        val d = sqrt(vx * vx + vy * vy)
+        if (d < 1f) continue
+        val k = d - 150f * dp * age
+        val sig = 60f * dp
+        val env = exp(-(k * k) / (2f * sig * sig)) * (1f - age / COSMOS_LIFE).pow(2)
+        val mag = 16f * dp * rp.power * env * cos(k / (13f * dp))
+        dx += vx / d * mag; dy += vy / d * mag
+    }
+    if (wells != null) for (wl in wells) {
+        val vx = wl.c.x - p.x; val vy = wl.c.y - p.y
+        val d2 = vx * vx + vy * vy; val d = sqrt(d2)
+        if (d < 1f) continue
+        val sig = wl.r * 1.8f + 20f * dp
+        val pull = min(min(wl.r * .32f, 30f * dp) * exp(-d2 / (2f * sig * sig)), d * .9f)
+        dx += vx / d * pull; dy += vy / d * pull
+    }
+    return Offset(p.x + dx, p.y + dy)
+}
+
+// ───────────── MASTER DRAW ─────────────
+private fun DrawScope.drawCosmos(
+    now: Float, dp: Float, stars: List<CStar>, flights: List<CFlight>,
+    ripples: List<CRipple>, shoots: List<CShoot>, selected: CBody?
+) {
+    val w = size.width; val h = size.height
+    val cam = camOffset(now, dp)
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF01020A), Color(0xFF060A1E), Color(0xFF0C0722))))
+
+    // nebula (drifts a little with the camera)
+    listOf(Triple(.2f, .25f, Color(0xFF6A2BD9)), Triple(.85f, .6f, Color(0xFF0FA3B8)), Triple(.4f, .9f, Color(0xFFB8327A)))
+        .forEachIndexed { i, (bx, by, col) ->
+            val c = Offset(w * (bx + .04f * sin(now * .05f + i)), h * (by + .03f * cos(now * .04f + i * 2f))) + cam * .3f
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = .16f), Color.Transparent), center = c, radius = w * .8f),
+                radius = w * .8f, center = c)
+        }
+
+    // flight positions + gravity wells
+    val pos = flights.map { flightPos(it, now, cam) }
+    val wells = ArrayList<CWell>()
+    flights.forEachIndexed { i, f ->
+        if (f.body.kind != CKind.ASTEROID && f.body.kind != CKind.COMET && f.dur > 0f) wells.add(CWell(pos[i], f.radius))
+    }
+
+    // spacetime grid
+    val step = 46f * dp; val sub = step / 2.2f
+    val gShift = cam * .6f
+    val grid = Path()
+    var y = -step
+    while (y <= h + step) {
+        var x = -step; var first = true
+        while (x <= w + step) {
+            val q = disp(Offset(x, y) + gShift, now, dp, ripples, wells)
+            if (first) { grid.moveTo(q.x, q.y); first = false } else grid.lineTo(q.x, q.y)
+            x += sub
+        }
+        y += step
+    }
+    var gx = -step
+    while (gx <= w + step) {
+        var yy = -step; var first = true
+        while (yy <= h + step) {
+            val q = disp(Offset(gx, yy) + gShift, now, dp, ripples, wells)
+            if (first) { grid.moveTo(q.x, q.y); first = false } else grid.lineTo(q.x, q.y)
+            yy += sub
+        }
+        gx += step
+    }
+    drawPath(grid, Color(0xFF6FA0FF).copy(alpha = .12f), style = Stroke(1.1f * dp))
+
+    // 40 stationary twinkling stars (they never move, only the cosmic fabric ripples them)
+    for (s in stars) {
+        val p = disp(Offset(s.x * w, s.y * h), now, dp, ripples, null)
+        val tw = .5f + .5f * sin(now * s.speed + s.phase)
+        val a = .25f + .75f * tw
+        val sz = s.size * dp * (.85f + .3f * tw)
+        drawCircle(s.tint.copy(alpha = a * .18f), sz * 4f, p)
+        drawCircle(s.tint.copy(alpha = a), sz, p)
+        if (s.size > 1.5f) {
+            val l = sz * 6f * a
+            drawLine(s.tint.copy(alpha = a * .7f), Offset(p.x - l, p.y), Offset(p.x + l, p.y), strokeWidth = dp * .8f)
+            drawLine(s.tint.copy(alpha = a * .7f), Offset(p.x, p.y - l), Offset(p.x, p.y + l), strokeWidth = dp * .8f)
+        }
+    }
+
+    // shooting stars
+    for (s in shoots) {
+        val age = now - s.t0; val k = age / s.dur
+        if (k < 0f || k > 1f) continue
+        val head = s.start + s.dir * (900f * dp * age)
+        val tail = head - s.dir * s.len
+        val a = sin(PI.toFloat() * k).coerceIn(0f, 1f)
+        drawLine(Brush.linearGradient(listOf(Color.White.copy(alpha = a), CosmosCyan.copy(alpha = a * .45f), Color.Transparent),
+            start = head, end = tail), head, tail, strokeWidth = 2.2f * dp, cap = StrokeCap.Round)
+        drawCircle(Color(0xFF9FEFFF).copy(alpha = a * .3f), 7f * dp, head)
+        drawCircle(Color.White.copy(alpha = a), 2f * dp, head)
+    }
+
+    // bodies, far to near
+    for (i in flights.indices.sortedBy { flights[it].depth }) {
+        val f = flights[i]; if (f.dur == 0f) continue
+        val r = f.radius
+        val c = disp(pos[i], now, dp, ripples, null)
+        val reach = if (f.body.kind == CKind.COMET) r * 24f else r * 2.7f
+        if (c.x < -reach || c.x > size.width + reach || c.y < -reach || c.y > size.height + reach) continue
+        val haze = .55f + .45f * f.depth
+        when (f.body.kind) {
+            CKind.SUN -> drawSun(c, r, now)
+            CKind.ASTEROID -> drawAsteroid(f.body, c, r, now, f.spin)
+            CKind.COMET -> {
+                val v = f.end - f.start
+                drawComet(c, r, v / v.getDistance())
+            }
+            else -> drawPlanet(f.body, c, r, now, haze)
+        }
+        if (f.body === selected) drawTarget(f.body, c, r, now, dp)
+    }
+
+    // quantum rings
+    for (rp in ripples) {
+        val age = now - rp.t0
+        if (age < 0f || age > COSMOS_LIFE) continue
+        val fr = age / COSMOS_LIFE
+        val front = 150f * dp * age
+        for (i in 0..2) {
+            val rad = front - i * 38f * dp
+            if (rad < 4f) continue
+            val a = (1f - fr).pow(1.6f) * (1f - i * .28f) * rp.power.coerceAtMost(1f)
+            drawCircle(
+                lerp(CosmosCyan, Color(0xFFB86BFF), i / 2f).copy(alpha = a * .9f), rad, rp.c,
+                style = Stroke(
+                    (2.4f - i * .5f) * dp,
+                    pathEffect = if (i == 1) PathEffect.dashPathEffect(floatArrayOf(10f * dp, 14f * dp), now * 30f) else null
+                )
+            )
+        }
+        for (j in 0 until 14) {
+            val ang = j * 6.2832f / 14f + now * .6f
+            val rr = front * (1f + .04f * sin(now * 5f + j))
+            if (rr < 4f) continue
+            val tw = .5f + .5f * sin(now * 7f + j * 1.7f)
+            drawCircle(Color.White.copy(alpha = (1f - fr) * tw * .9f), 1.8f * dp,
+                Offset(rp.c.x + cos(ang) * rr, rp.c.y + sin(ang) * rr))
+        }
+        if (age < .5f) drawCircle(Color.White.copy(alpha = (1f - age / .5f) * .8f), (10f + 30f * age) * dp, rp.c)
+    }
+}
+
+// ───────────── TARGET RING FOR TAPPED BODY ─────────────
+private fun DrawScope.drawTarget(b: CBody, c: Offset, r: Float, now: Float, dp: Float) {
+    val rr = max(r * (if (b.rings == 1) 2.25f else 1.35f), 26f * dp)
+    drawCircle(CosmosCyan.copy(alpha = .85f), rr, c,
+        style = Stroke(1.6f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f * dp, 8f * dp), now * 40f)))
+    for (k in 0 until 4) {
+        val a = now * .8f + k * (PI.toFloat() / 2f)
+        drawLine(CosmosCyan, Offset(c.x + cos(a) * rr, c.y + sin(a) * rr),
+            Offset(c.x + cos(a) * (rr + 10f * dp), c.y + sin(a) * (rr + 10f * dp)), strokeWidth = 2f * dp)
+    }
+}
+
+// ───────────── BODIES ─────────────
+private fun DrawScope.drawSun(c: Offset, r: Float, now: Float) {
+    val p = 1f + .02f * sin(now * .8f)
+    drawCircle(Brush.radialGradient(0f to Color(0xFFFFB02E).copy(alpha = .22f), .45f to Color(0xFFFF6A1A).copy(alpha = .10f),
+        1f to Color.Transparent, center = c, radius = r * 2.6f * p), r * 2.6f * p, c)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFBE0), Color(0xFFFFC53D), Color(0xFFE8520F)), center = c, radius = r * p), r * p, c)
+}
+
+private fun DrawScope.drawAsteroid(b: CBody, c: Offset, r: Float, now: Float, spin: Float) {
+    val a0 = now * spin
+    val path = Path()
+    for (i in 0 until 9) {
+        val ang = a0 + i * (2f * PI.toFloat() / 9f)
+        val rr = r * b.shape[i]
+        val x = c.x + cos(ang) * rr; val y = c.y + sin(ang) * rr
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    drawPath(path, Brush.radialGradient(listOf(Color(0xFFB8A89A), Color(0xFF6B5E54), Color(0xFF2A2420)),
+        center = c + Offset(-r * .3f, -r * .3f), radius = r * 1.7f))
+    drawCircle(Color.Black.copy(alpha = .25f), r * .18f, c + Offset(r * .2f, r * .1f))
+}
+
+private fun DrawScope.drawComet(c: Offset, r: Float, dir: Offset) {
+    val len = r * 22f
+    val tail = c - dir * len
+    drawLine(Brush.linearGradient(listOf(Color(0xCCCFF4FF), Color(0x334DB8FF), Color.Transparent), start = c, end = tail),
+        c, tail, strokeWidth = r * 1.6f, cap = StrokeCap.Round)
+    val side = Offset(-dir.y, dir.x)
+    val tail2 = c - dir * len * .8f + side * r * 3f
+    drawLine(Brush.linearGradient(listOf(Color(0x66FFE9B8), Color.Transparent), start = c, end = tail2),
+        c, tail2, strokeWidth = r * .9f, cap = StrokeCap.Round)
+    drawCircle(Brush.radialGradient(listOf(Color.White, Color(0x884DB8FF), Color.Transparent), center = c, radius = r * 3f), r * 3f, c)
+}
+
+private fun DrawScope.cosmosRings(b: CBody, c: Offset, r: Float, front: Boolean, haze: Float) {
+    val sat = b.rings == 1
+    val squash = if (sat) .30f else .24f
+    val radii = if (sat) floatArrayOf(1.30f, 1.45f, 1.62f, 1.82f, 2.02f) else floatArrayOf(1.55f, 1.70f)
+    val widths = if (sat) floatArrayOf(.10f, .12f, .07f, .14f, .05f) else floatArrayOf(.025f, .03f)
+    radii.forEachIndexed { i, k ->
+        val rx = r * k; val ry = rx * squash
+        val col = (if (i % 2 == 0) b.c1 else b.c2).copy(alpha = (if (sat) .55f else .45f) * haze)
+        drawArc(col, if (front) 0f else 180f, 180f, false, Offset(c.x - rx, c.y - ry), Size(2f * rx, 2f * ry),
+            style = Stroke(r * widths[i]))
+    }
+}
+
+private fun DrawScope.drawPlanet(b: CBody, c: Offset, r: Float, now: Float, haze: Float) {
+    val tilt = when (b.rings) { 1 -> -18f; 2 -> 78f; else -> 0f }
+    drawCircle(Brush.radialGradient(0f to Color.Transparent, .68f to Color.Transparent,
+        .70f to b.c1.copy(alpha = .30f * haze), 1f to Color.Transparent, center = c, radius = r * 1.45f), r * 1.45f, c)
+    if (b.rings > 0) rotate(tilt, c) { cosmosRings(b, c, r, false, haze) }
+
+    val light = c + Offset(-r * .38f, -r * .38f)
+    drawCircle(Brush.radialGradient(listOf(b.c1, b.c2, b.c3), center = light, radius = r * 1.75f), r, c)
+
+    clipPath(Path().apply { addOval(Rect(c, r)) }) {
+        if (b.bands) {
+            val n = 11
+            for (i in 0 until n) {
+                val y0 = c.y - r + i * (2f * r / n) + sin(i * 1.7f) * r * .02f
+                val col = if (i % 2 == 0) b.c3.copy(alpha = .22f) else b.c1.copy(alpha = .20f)
+                drawRect(col, Offset(c.x - r, y0), Size(2f * r, 2f * r / n * (.7f + .5f * abs(sin(i * 2.3f)))))
+            }
+            if (b.name == "Jupiter")
+                drawOval(Color(0xFFB5472B).copy(alpha = .75f), Offset(c.x + r * .05f, c.y + r * .2f), Size(r * .42f, r * .22f))
+        }
+        if (b.name == "Earth") {
+            val green = Color(0xFF3FA34D).copy(alpha = .9f)
+            drawOval(green, Offset(c.x - r * .55f, c.y - r * .45f), Size(r * .7f, r * .55f))
+            drawOval(green, Offset(c.x + r * .1f, c.y - r * .05f), Size(r * .55f, r * .7f))
+            drawOval(Color(0xFF6B8F3A), Offset(c.x - r * .2f, c.y + r * .4f), Size(r * .45f, r * .3f))
+            val sh = (now * r * .01f) % (r * .4f)
+            for (i in 0..3) drawLine(Color.White.copy(alpha = .3f),
+                Offset(c.x - r * .8f + sh, c.y - r * .5f + i * r * .33f),
+                Offset(c.x + r * .1f + sh, c.y - r * .42f + i * r * .33f), strokeWidth = r * .06f, cap = StrokeCap.Round)
+        }
+        if (b.name == "Mars") {
+            drawOval(Color.White.copy(alpha = .7f), Offset(c.x - r * .3f, c.y - r * .98f), Size(r * .6f, r * .22f))
+            drawOval(b.c3.copy(alpha = .35f), Offset(c.x - r * .1f, c.y), Size(r * .5f, r * .3f))
+        }
+        // day/night terminator
+        drawCircle(Brush.radialGradient(0f to Color.Transparent, .55f to Color.Transparent,
+            1f to Color.Black.copy(alpha = .6f), center = light, radius = r * 1.9f), r, c)
+    }
+
+    if (b.rings > 0) rotate(tilt, c) { cosmosRings(b, c, r, true, haze) }
+    if (b.name == "Earth") {
+        val mc = c + Offset(cos(now * .4f) * r * 2.1f, sin(now * .4f) * r * .6f)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFEDEDED), Color(0xFF8A8A8A)), center = mc, radius = r * .3f), r * .27f, mc)
+    }
+    if (haze < .95f) drawCircle(Color(0xFF04050F).copy(alpha = (1f - haze) * .5f), r, c)
+}
+
+// ───────────── SOUND (synthesized, no files needed) ─────────────
+private object CosmosSound {
+    private const val SR = 22050
+    private val notes = floatArrayOf(261.63f, 311.13f, 392.00f, 466.16f, 523.25f, 622.25f)
+    private val pings = ArrayList<AudioTrack>()
+    private var drone: AudioTrack? = null
+    @Volatile private var ready = false
+    @Volatile private var muted = false
+    @Volatile private var paused = false
+    private var lastPing = 0L
+
+    private fun track(data: ShortArray, loop: Boolean): AudioTrack {
+        val t = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(data.size * 2)
+            .setTransferMode(AudioTrack.MODE_STATIC).build()
+        t.write(data, 0, data.size)
+        if (loop) t.setLoopPoints(0, data.size, -1)
+        return t
+    }
+
+    fun start() {
+        if (ready) return
+        Thread {
+            try {
+                val list = notes.map { f ->
+                    val n = (SR * 1.8f).toInt()
+                    track(ShortArray(n) { i ->
+                        val t = i / SR.toDouble()
+                        val env = exp(-t * 2.6); val atk = min(1.0, t / 0.005)
+                        val ph = 2 * PI * (f * t - 0.012 * f * t * t)
+                        val s = sin(ph) * .55 + sin(2 * PI * f * 2.76 * t) * .18 * exp(-t * 7) +
+                            sin(2 * PI * f * .5 * t) * .25 * exp(-t * 3) +
+                            sin(2 * PI * (70 * t - 25 * t * t)) * .5 * exp(-t * 10)
+                        (s * env * atk * Short.MAX_VALUE * .6).toInt().coerceIn(-32767, 32767).toShort()
+                    }, false)
+                }
+                val n = SR * 8 // 8s loop; every frequency completes whole cycles so it loops seamlessly
+                val d = track(ShortArray(n) { i ->
+                    val t = i / SR.toDouble()
+                    val s = (sin(2 * PI * 55.0 * t) + sin(2 * PI * 55.125 * t)) * .30 +
+                        sin(2 * PI * 82.5 * t) * .20 +
+                        sin(2 * PI * 110.0 * t) * .12 * (.6 + .4 * sin(2 * PI * .25 * t)) +
+                        sin(2 * PI * 165.0 * t) * .05 * (.5 + .5 * sin(2 * PI * .125 * t + 1))
+                    (s * Short.MAX_VALUE * .5).toInt().coerceIn(-32767, 32767).toShort()
+                }, true)
+                d.setVolume(if (muted) 0f else .22f)
+                if (!paused) d.play()
+                synchronized(pings) { pings.clear(); pings.addAll(list) }
+                drone = d; ready = true
+            } catch (_: Exception) { }
+        }.start()
+    }
+
+    fun ping(idx: Int, vol: Float) {
+        if (muted || paused || !ready) return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastPing < 70) return
+        lastPing = now
+        try {
+            val t = synchronized(pings) { pings.getOrNull(idx) } ?: return
+            t.stop(); t.reloadStaticData(); t.setVolume(vol.coerceIn(.2f, 1f)); t.play()
+        } catch (_: Exception) { }
+    }
+
+    fun setMuted(m: Boolean) { muted = m; try { drone?.setVolume(if (m) 0f else .22f) } catch (_: Exception) { } }
+    fun pause() { paused = true; try { drone?.pause() } catch (_: Exception) { } }
+    fun resume() { paused = false; try { drone?.play() } catch (_: Exception) { } }
+    fun release() {
+        ready = false
+        try { synchronized(pings) { pings.forEach { it.release() }; pings.clear() }; drone?.release() } catch (_: Exception) { }
+        drone = null
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AiForge",
+  "description": "AiForge — Forged With Intelligence, Made By AI. Mobile AI creation studio for images, videos, 3D STL models, music, timeline video editing, and creative workflow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

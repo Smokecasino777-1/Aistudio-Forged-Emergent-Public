@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">AiForge</string>
+    <string name="app_tagline">Forged With Intelligence • Made By AI</string>
+    <string name="app_brand_signature">Made By AiForge • Made With AiForge • Use With AiForge</string>
+    <string name="chat_model_picker_label">Active Chat Model</string>
+    <string name="chat_model_picker_content_description">Select chat AI model</string>
+    <string name="chat_attach_image_content_description">Attach image for vision model</string>
+    <string name="chat_remove_image_content_description">Remove attached image</string>
+    <string name="chat_vision_hint">Vision ready • Attach an image with Nemotron 3.5 Super VL</string>
+</resources>

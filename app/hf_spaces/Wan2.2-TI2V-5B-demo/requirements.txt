@@ -1,0 +1,13 @@
+torch>=2.4.1
+torchvision
+diffusers>=0.35.1
+transformers>=4.49.0
+accelerate
+safetensors
+gradio>=5.16.0
+spaces
+sentencepiece
+protobuf
+imageio
+imageio-ffmpeg
+opencv-python

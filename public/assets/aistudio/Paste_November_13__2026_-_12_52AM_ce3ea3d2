@@ -1,0 +1,638 @@
+port androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import kotlin.random.Random
+
+/** Shared between the cosmos view and the Assistant. */
+object CosmosBridge {
+    var focus by mutableStateOf<String?>(null)                 // key of last tapped body, e.g. "Jupiter"
+    var ask by mutableStateOf<Pair<String, String>?>(null)     // (chat label, full prompt)
+    var openAssistant by mutableStateOf(false)
+}
+
+internal enum class CKind { SUN, ROCKY, GAS, ICE, ASTEROID, COMET }
+internal const val DEG = 0.0174533f
+
+/** kind: 0 blob, 1 crater, 2 cloud (spins faster), 3 city lights (night side), 4 storm, 5 sunspot, 6 polar cap */
+internal class CFeat(val lat: Float, val lon: Float, val w: Float, val h: Float, val color: Color, val kind: Int)
+
+internal class CBody(
+    val name: String, val kind: CKind, val rel: Float,
+    val c1: Color, val c2: Color, val c3: Color,
+    val rot: Float, val durMin: Float, val durMax: Float, val sigRate: Float,
+    val rings: Int = 0, val palette: List<Color>? = null, val bandAlpha: Float = .5f,
+    val halo: Float = .1f, val feats: List<CFeat> = emptyList()
+) {
+    val shape = FloatArray(9) { 0.72f + Random(name.hashCode() + it).nextFloat() * 0.45f }
+    val bandCols: List<Color>? = palette?.let { p ->
+        List(32) { p[Random(name.hashCode() * 31 + it).nextInt(p.size)].copy(alpha = bandAlpha) }
+    }
+}
+
+internal class CFlight(val body: CBody) {
+    var start = androidx.compose.ui.geometry.Offset.Zero
+    var end = androidx.compose.ui.geometry.Offset.Zero
+    var t0 = 0f; var dur = 0f; var depth = .5f; var radius = 10f
+    var spin = 0f; var announced = false; var pulseT = -10f
+}
+
+internal class CFact(val title: String, val tag: String, val stats: List<Pair<String, String>>,
+                     val text: String, val signal: String)
+
+// ───────── feature builders ─────────
+private fun ft(lat: Float, lon: Float, w: Float, h: Float, c: Color, kind: Int = 0) =
+    CFeat(lat * DEG, lon * DEG, w, h, c, kind)
+
+private fun scatter(seed: Int, n: Int, latMax: Float, w: ClosedFloatingPointRange<Float>,
+                    h: ClosedFloatingPointRange<Float>, colors: List<Color>, kind: Int, sq: Boolean = false): List<CFeat> {
+    val r = Random(seed)
+    return List(n) {
+        val ww = w.start + r.nextFloat() * (w.endInclusive - w.start)
+        val hh = if (sq) ww else h.start + r.nextFloat() * (h.endInclusive - h.start)
+        CFeat(((r.nextFloat() * 2f - 1f) * latMax) * DEG, r.nextFloat() * 360f * DEG, ww, hh,
+            colors[r.nextInt(colors.size)], kind)
+    }
+}
+
+private fun sunFeats(): List<CFeat> {
+    val r = Random(122)
+    val spots = List(6) {
+        CFeat((if (r.nextBoolean()) 1 else -1) * (8f + r.nextFloat() * 20f) * DEG, r.nextFloat() * 360f * DEG,
+            .03f + r.nextFloat() * .04f, .03f + r.nextFloat() * .04f, Color.Black, 5)
+    }
+    return scatter(121, 90, 75f, .03f..0.07f, .03f..0.07f, listOf(Color(0x33FFE9A0), Color(0x33C8460F)), 0, true) + spots
+}
+
+private fun earthFeats(): List<CFeat> {
+    val land = Color(0xFF4F8F45); val tan = Color(0xFFB9A460); val ice = Color(0xE6FFFFFF)
+    val base = listOf(
+        ft(5f, 20f, .26f, .30f, tan), ft(52f, 75f, .50f, .20f, land), ft(50f, 10f, .18f, .12f, land),
+        ft(45f, -100f, .33f, .24f, land), ft(-15f, -60f, .16f, .32f, land), ft(-25f, 134f, .15f, .10f, Color(0xFFC08A4A)),
+        ft(24f, 45f, .12f, .10f, tan), ft(20f, 95f, .16f, .14f, land), ft(72f, -40f, .14f, .10f, ice)
+    )
+    val caps = listOf(ft(90f, 0f, .55f, .14f, ice, 6), ft(-90f, 0f, .70f, .16f, ice, 6))
+    val clouds = scatter(3, 24, 70f, .12f..0.35f, .03f..0.07f, listOf(Color(0x80FFFFFF), Color(0x66FFFFFF)), 2)
+    val r = Random(21)
+    val cities = List(26) {
+        val b = base[r.nextInt(8)]
+        CFeat(b.lat + (r.nextFloat() - .5f) * .3f, b.lon + (r.nextFloat() - .5f) * .4f, .01f, .01f, Color(0xFFFFC76A), 3)
+    }
+    return base + caps + clouds + cities
+}
+
+private fun marsFeats(): List<CFeat> {
+    val dark = Color(0xB36B3A2A); val light = Color(0x80F0C8A8)
+    return listOf(
+        ft(8f, 70f, .14f, .10f, dark), ft(45f, -20f, .20f, .10f, dark), ft(-10f, -70f, .35f, .025f, dark),
+        ft(18f, -134f, .10f, .08f, light), ft(-42f, 70f, .14f, .12f, light),
+        ft(90f, 0f, .45f, .12f, Color(0xD9FFFFFF), 6), ft(-90f, 0f, .40f, .10f, Color(0xCCFFFFFF), 6)
+    ) + scatter(31, 12, 60f, .1f..0.3f, .03f..0.07f, listOf(Color(0x33F0C8A8)), 2)
+}
+
+private fun mercuryFeats() = listOf(ft(30f, 160f, .28f, .28f, Color(0x4DD9A47A))) +
+    scatter(41, 55, 80f, .02f..0.10f, .02f..0.10f, listOf(Color(0x66FFFFFF), Color(0x44D0C8C0)), 1, true)
+
+private fun moonFeats(): List<CFeat> {
+    val mare = Color(0x8C4B4B50)
+    return listOf(
+        ft(35f, -16f, .22f, .18f, mare), ft(28f, 18f, .14f, .12f, mare), ft(8f, 30f, .17f, .12f, mare),
+        ft(17f, 59f, .10f, .08f, mare), ft(15f, -55f, .30f, .25f, Color(0x734B4B50)), ft(-20f, -15f, .12f, .10f, mare),
+        ft(-43f, -11f, .05f, .05f, Color(0xCCFFFFFF), 1)
+    ) + scatter(45, 45, 80f, .02f..0.09f, .02f..0.09f, listOf(Color(0x66FFFFFF)), 1, true)
+}
+
+private fun jupiterFeats() = scatter(51, 36, 55f, .10f..0.30f, .015f..0.032f,
+    listOf(Color(0x59E8D6BB), Color(0x59A66A3E), Color(0x598C5A38), Color(0x59F1E4CF)), 2) + listOf(
+    ft(-22f, 30f, .20f, .11f, Color(0xE6B5472B), 4),
+    ft(-33f, -60f, .06f, .04f, Color(0xCCF1E4CF), 4), ft(-33f, -30f, .05f, .035f, Color(0xCCF1E4CF), 4)
+)
+
+private fun saturnFeats() = scatter(61, 16, 50f, .12f..0.32f, .012f..0.025f,
+    listOf(Color(0x40F1DDB0), Color(0x40A8884A)), 2) + ft(50f, 80f, .12f, .04f, Color(0x80FFFFFF), 4)
+
+private fun neptuneFeats() = listOf(
+    ft(-20f, 20f, .18f, .10f, Color(0xCC0B1A6E), 4), ft(-42f, -40f, .07f, .03f, Color(0xB3FFFFFF), 4)
+) + scatter(71, 8, 55f, .15f..0.25f, .01f..0.02f, listOf(Color(0x80FFFFFF)), 2)
+
+private fun uranusFeats() = scatter(81, 6, 50f, .2f..0.4f, .01f..0.02f, listOf(Color(0x26FFFFFF)), 2) +
+    ft(90f, 0f, .6f, .2f, Color(0x26FFFFFF), 6)
+
+private fun venusFeats() = scatter(91, 18, 60f, .3f..0.6f, .05f..0.09f,
+    listOf(Color(0x40FFF3CF), Color(0x40B8793C)), 2)
+
+private fun plutoFeats() = listOf(
+    ft(15f, 180f, .30f, .26f, Color(0xE6F5ECDF)), ft(24f, 165f, .18f, .20f, Color(0xE6F5ECDF)),
+    ft(-5f, 90f, .38f, .18f, Color(0xCC4A2418))
+) + scatter(101, 8, 60f, .1f..0.2f, .08f..0.16f, listOf(Color(0x40FFFFFF), Color(0x40503020)), 0)
+
+private fun ceresFeats() = scatter(111, 30, 80f, .03f..0.09f, .03f..0.09f, listOf(Color(0x66FFFFFF)), 1, true) +
+    ft(20f, 240f, .045f, .045f, Color(0xFFF4F4F4))
+
+// ───────── the 12 worlds + extras ─────────
+// rel = radius as a fraction of the screen's short side. Jupiter = .22; the rest are TRUE ratios to Jupiter.
+// The Sun is drawn at 3.5x Jupiter (real: ~10x) so it doesn't swallow the whole phone.
+internal val cBodies: List<CBody> = listOf(
+    CBody("Sun", CKind.SUN, .77f, Color(0xFFFFFBE0), Color(0xFFFFC53D), Color(0xFFE8520F),
+        rot = .05f, durMin = 105f, durMax = 120f, sigRate = .08f, halo = .4f, feats = sunFeats()),
+    CBody("Mercury", CKind.ROCKY, .00768f, Color(0xFFB9B2A8), Color(0xFF8C857C), Color(0xFF3A3632),
+        rot = .03f, durMin = 25f, durMax = 55f, sigRate = .35f, halo = .08f, feats = mercuryFeats()),
+    CBody("Venus", CKind.ROCKY, .0191f, Color(0xFFF2D9A0), Color(0xFFD9A864), Color(0xFF5B3F1E),
+        rot = -.025f, durMin = 35f, durMax = 70f, sigRate = .22f,
+        palette = listOf(Color(0xFFF2D9A0), Color(0xFFE8C885), Color(0xFFD9A864)), bandAlpha = .3f, halo = .55f, feats = venusFeats()),
+    CBody("Earth", CKind.ROCKY, .0200f, Color(0xFF7FC8FF), Color(0xFF2467C9), Color(0xFF06173A),
+        rot = .22f, durMin = 35f, durMax = 70f, sigRate = .5f, halo = .5f, feats = earthFeats()),
+    CBody("Moon", CKind.ROCKY, .0055f, Color(0xFFE6E3DD), Color(0xFFA7A39C), Color(0xFF3A3834),
+        rot = .02f, durMin = 25f, durMax = 45f, sigRate = .12f, halo = .05f, feats = moonFeats()),
+    CBody("Mars", CKind.ROCKY, .0107f, Color(0xFFFFA375), Color(0xFFC1502E), Color(0xFF3F1608),
+        rot = .21f, durMin = 28f, durMax = 60f, sigRate = .18f, halo = .2f, feats = marsFeats()),
+    CBody("Ceres", CKind.ROCKY, .0015f, Color(0xFFC9C5BE), Color(0xFF8E8A84), Color(0xFF34322F),
+        rot = .35f, durMin = 22f, durMax = 40f, sigRate = .3f, halo = .05f, feats = ceresFeats()),
+    CBody("Jupiter", CKind.GAS, .22f, Color(0xFFF1D8B8), Color(0xFFC99863), Color(0xFF4A2E1A),
+        rot = .45f, durMin = 85f, durMax = 110f, sigRate = .9f,
+        palette = listOf(Color(0xFFE8D6BB), Color(0xFFC99863), Color(0xFFA66A3E), Color(0xFFF1E4CF), Color(0xFF8C5A38), Color(0xFFD9B58A)),
+        halo = .3f, feats = jupiterFeats()),
+    CBody("Saturn", CKind.GAS, .1833f, Color(0xFFF7E3B0), Color(0xFFD8B877), Color(0xFF4F3C1E),
+        rot = .40f, durMin = 75f, durMax = 100f, sigRate = .15f, rings = 1,
+        palette = listOf(Color(0xFFF1DDB0), Color(0xFFD8B877), Color(0xFFC4A163), Color(0xFFEBD5A0)), bandAlpha = .4f,
+        halo = .3f, feats = saturnFeats()),
+    CBody("Uranus", CKind.ICE, .0799f, Color(0xFFC8F4F6), Color(0xFF7FD3DB), Color(0xFF1B4A52),
+        rot = .28f, durMin = 55f, durMax = 90f, sigRate = .25f, rings = 2,
+        palette = listOf(Color(0xFF7FD3DB), Color(0xFF8FDDE3), Color(0xFF74C9D1)), bandAlpha = .25f,
+        halo = .35f, feats = uranusFeats()),
+    CBody("Neptune", CKind.ICE, .0774f, Color(0xFF8FB0FF), Color(0xFF3A55E0), Color(0xFF0A1050),
+        rot = .30f, durMin = 55f, durMax = 90f, sigRate = .10f,
+        palette = listOf(Color(0xFF3A55E0), Color(0xFF4B6BF0), Color(0xFF2E46C2)), bandAlpha = .3f,
+        halo = .35f, feats = neptuneFeats()),
+    CBody("Pluto", CKind.ROCKY, .00374f, Color(0xFFEAD7C4), Color(0xFFB09478), Color(0xFF3A2D22),
+        rot = .04f, durMin = 25f, durMax = 50f, sigRate = .06f, halo = .12f, feats = plutoFeats()),
+    CBody("Comet", CKind.COMET, .0085f, Color.White, Color.White, Color.White,
+        rot = 0f, durMin = 20f, durMax = 30f, sigRate = .5f),
+    CBody("Rock A", CKind.ASTEROID, .004f, Color.Gray, Color.Gray, Color.DarkGray, rot = 0f, durMin = 22f, durMax = 60f, sigRate = .2f),
+    CBody("Rock B", CKind.ASTEROID, .006f, Color.Gray, Color.Gray, Color.DarkGray, rot = 0f, durMin = 22f, durMax = 60f, sigRate = .2f),
+    CBody("Rock C", CKind.ASTEROID, .0045f, Color.Gray, Color.Gray, Color.DarkGray, rot = 0f, durMin = 22f, durMax = 60f, sigRate = .2f)
+)
+
+private val rockFact = CFact("Asteroid", "Rocky leftover · 4.6 billion years old",
+    listOf("Age" to "≈4.6 billion years", "Typical size" to "meters to hundreds of km", "Main belt" to "2.2 to 3.2 AU",
+        "Largest" to "Ceres, ≈940 km wide", "Total mass" to "≈3% of the Moon", "Visited by" to "Dawn, OSIRIS-REx, Hayabusa2"),
+    "Asteroids are leftover building blocks from the birth of the solar system. Most orbit between Mars and Jupiter, and all of them together hold less than 1% of Earth's mass.",
+    "Dull rocky knocks.")
+
+internal val cFacts: Map<String, CFact> = mapOf(
+    "Sun" to CFact("The Sun", "Our star · G2V yellow dwarf",
+        listOf("Radius" to "695,700 km (109× Earth)", "Mass" to "333,000 Earths", "Surface" to "≈5,500 °C", "Core" to "≈15 million °C",
+            "Rotation" to "≈25 days (equator)", "Age" to "4.6 billion years", "Made of" to "73% hydrogen, 25% helium", "Light to Earth" to "8 min 20 s"),
+        "Every second the Sun fuses roughly 600 million tonnes of hydrogen into helium. Its light needs 8 minutes 20 seconds to reach Earth, but the energy in it spent far longer, likely 100,000 years or more, working its way out of the core.",
+        "A deep rumble, inspired by helioseismology: pressure waves make the whole Sun ring like a bell."),
+    "Mercury" to CFact("Mercury", "Planet · 0.39 AU from the Sun",
+        listOf("Radius" to "2,440 km (0.38× Earth)", "Mass" to "0.055 Earths", "Gravity" to "3.7 m/s² (0.38 g)", "Day" to "176 Earth days",
+            "Year" to "88 Earth days", "Temperature" to "−180 to 430 °C", "Moons" to "0", "Atmosphere" to "exosphere only"),
+        "The closest planet to the Sun is slowly shrinking: its iron core is cooling and the crust is wrinkling into cliffs hundreds of kilometers long. Ice survives in permanently shadowed polar craters even though noon temperatures hit 430 °C.",
+        "Sparse metallic ticks for its razor-thin exosphere."),
+    "Venus" to CFact("Venus", "Planet · 0.72 AU from the Sun",
+        listOf("Radius" to "6,052 km (0.95× Earth)", "Mass" to "0.815 Earths", "Gravity" to "8.87 m/s² (0.9 g)", "Day" to "243 Earth days (retrograde)",
+            "Year" to "225 Earth days", "Surface" to "≈465 °C", "Pressure" to "≈92 bar", "Atmosphere" to "96.5% CO₂"),
+        "A runaway greenhouse world: the surface pressure is about 92 times Earth's, like being 900 m under the ocean. Clouds of sulfuric acid race around the planet in about four Earth days while the ground itself turns once in 243.",
+        "A slow, heavy, pulsing chorus for its dense churning atmosphere."),
+    "Earth" to CFact("Earth", "Planet · 1 AU from the Sun",
+        listOf("Radius" to "6,371 km", "Gravity" to "9.81 m/s²", "Day" to "23 h 56 min", "Year" to "365.25 days",
+            "Temperature" to "avg 15 °C (−89 to 57)", "Moons" to "1", "Atmosphere" to "78% N₂, 21% O₂", "Distance" to "149.6 million km"),
+        "The only world known with liquid oceans on its surface, plate tectonics and life. Lightning launches radio waves called whistlers that ride magnetic field lines and fall in pitch, and the aurora region produces dawn chorus that sounds like birdsong when turned into audio.",
+        "Falling whistlers and rising chirps: real Earth plasma-wave phenomena, rendered as audio."),
+    "Moon" to CFact("The Moon", "Natural satellite · 384,400 km from Earth",
+        listOf("Radius" to "1,737 km (0.27× Earth)", "Mass" to "0.0123 Earths", "Gravity" to "1.62 m/s² (0.17 g)", "Orbit" to "27.3 days, tidally locked",
+            "Temperature" to "−173 to 127 °C", "Age" to "≈4.5 billion years", "Drifting away" to "3.8 cm per year", "Atmosphere" to "virtually none"),
+        "Most likely formed from debris after a Mars-sized body struck the young Earth. Apollo seismometers recorded moonquakes that rang on for more than an hour because the dry, rigid crust barely damps vibrations.",
+        "Dry hollow thuds, inspired by the moonquakes Apollo recorded."),
+    "Mars" to CFact("Mars", "Planet · 1.52 AU from the Sun",
+        listOf("Radius" to "3,390 km (0.53× Earth)", "Mass" to "0.107 Earths", "Gravity" to "3.71 m/s² (0.38 g)", "Day" to "24 h 37 min",
+            "Year" to "687 Earth days", "Temperature" to "avg −63 °C", "Moons" to "2 (Phobos, Deimos)", "Atmosphere" to "95% CO₂, ≈0.6% of Earth's pressure"),
+        "A cold desert that once had rivers and lakes. It holds Olympus Mons, a volcano about 22 km high, and Valles Marineris, a canyon system roughly 4,000 km long. Perseverance's microphones recorded the first sounds ever heard on Mars.",
+        "Thin, dusty wind with low gusts, inspired by Perseverance's recordings."),
+    "Ceres" to CFact("Ceres", "Dwarf planet · 2.77 AU from the Sun",
+        listOf("Radius" to "473 km", "Mass" to "0.00016 Earths", "Gravity" to "0.28 m/s² (0.029 g)", "Day" to "9 h 4 min",
+            "Year" to "4.6 Earth years", "Temperature" to "avg ≈ −105 °C", "Share of belt" to "≈1/3 of its mass", "Visited by" to "Dawn (2015)"),
+        "The largest object in the asteroid belt and the only dwarf planet in the inner solar system. Dawn found bright salt deposits in Occator Crater and evidence of a briny reservoir beneath the surface.",
+        "Gritty clicks for rock and salt, with a low thud."),
+    "Jupiter" to CFact("Jupiter", "Gas giant · 5.2 AU from the Sun",
+        listOf("Radius" to "69,911 km (11× Earth)", "Mass" to "318 Earths", "Gravity" to "24.8 m/s² (2.5 g)", "Day" to "9 h 56 min",
+            "Year" to "11.9 Earth years", "Cloud tops" to "≈ −108 °C", "Moons" to "95 confirmed", "Atmosphere" to "≈90% H₂, 10% He"),
+        "It holds 2.5 times the mass of all the other planets combined. Its magnetic field is the largest structure in the solar system, and the volcanic moon Io feeds it roughly a tonne of material every second. The Great Red Spot is a storm wider than Earth that has lasted for centuries.",
+        "Rapid downward radio-burst chirps over a deep magnetosphere rumble, inspired by Jupiter's real decametric emissions."),
+    "Saturn" to CFact("Saturn", "Gas giant · 9.6 AU from the Sun",
+        listOf("Radius" to "58,232 km (9.1× Earth)", "Mass" to "95 Earths", "Gravity" to "10.4 m/s² (1.06 g)", "Day" to "10 h 33 min",
+            "Year" to "29.4 Earth years", "Cloud tops" to "≈ −138 °C", "Moons" to "146 confirmed", "Density" to "0.69 g/cm³ (less than water)"),
+        "The least dense planet: it would float in a big enough bath. Its rings are mostly water ice and span about 280,000 km, yet are often only about 10 m thick. Saturn emits kilometric radio waves that Cassini recorded and scientists turned into eerie gliding tones.",
+        "Eerie gliding tones inspired by Saturn's kilometric radio emissions."),
+    "Uranus" to CFact("Uranus", "Ice giant · 19.2 AU from the Sun",
+        listOf("Radius" to "25,362 km (4× Earth)", "Mass" to "14.5 Earths", "Gravity" to "8.69 m/s² (0.89 g)", "Day" to "17 h 14 min (retrograde)",
+            "Year" to "84 Earth years", "Coldest" to "≈ −224 °C", "Moons" to "28", "Axial tilt" to "97.8°"),
+        "Tipped onto its side, probably by a giant impact, so each pole gets about 42 years of sunlight followed by 42 years of darkness. Voyager 2 is the only spacecraft to have visited, in 1986. Its atmosphere is the coldest measured on any planet.",
+        "A wobbling bell tone for its lopsided, off-axis magnetic field."),
+    "Neptune" to CFact("Neptune", "Ice giant · 30.1 AU from the Sun",
+        listOf("Radius" to "24,622 km (3.9× Earth)", "Mass" to "17.1 Earths", "Gravity" to "11.15 m/s² (1.14 g)", "Day" to "16 h 6 min",
+            "Year" to "164.8 Earth years", "Temperature" to "≈ −214 °C", "Moons" to "16", "Winds" to "up to ≈2,100 km/h"),
+        "Found in 1846 by mathematics before anyone saw it through a telescope. Its winds are the fastest known despite faint sunlight. Its moon Triton orbits backwards and is probably a captured Kuiper Belt object.",
+        "Deep sonar-like pulses for its cold, dark, windswept depths."),
+    "Pluto" to CFact("Pluto", "Dwarf planet · about 39.5 AU from the Sun",
+        listOf("Radius" to "1,188 km (0.19× Earth)", "Mass" to "0.0022 Earths", "Gravity" to "0.62 m/s² (0.063 g)", "Day" to "6.4 Earth days",
+            "Year" to "248 Earth years", "Temperature" to "≈ −229 °C", "Moons" to "5", "Visited by" to "New Horizons (2015)"),
+        "Its heart-shaped nitrogen glacier, Tombaugh Regio, was mapped by New Horizons in July 2015. Pluto has mountains of water ice, a blue haze and five moons; the largest, Charon, is about half its diameter.",
+        "Sparse crystalline pings with long echoes for the far, cold dark."),
+    "Comet" to CFact("Comet", "Icy visitor · dust and gas tail",
+        listOf("Nucleus" to "typically 1 to 30 km", "Tail" to "up to ≈100 million km", "Made of" to "ice, dust, organics", "Famous" to "Halley, every ≈76 years"),
+        "A comet is a dirty snowball. Near the Sun its ices turn straight to gas, forming a glowing coma and two tails: an ion tail pushed straight away by the solar wind and a curved dust tail. The tail always points away from the Sun, even when the comet is flying away from it.",
+        "Sizzling static for charged particles streaming off the tail."),
+    "Rock A" to rockFact, "Rock B" to rockFact, "Rock C" to rockFact
+)
+
+fun cosmosPrompts(key: String): List<Pair<String, String>> {
+    val n = cFacts[key]?.title ?: key
+    return listOf(
+        "Tell me everything" to "Give me an extremely detailed, cinematic and scientifically accurate deep-dive on $n: its formation and history, interior structure layer by layer, surface or cloud-top features, atmosphere composition and weather, magnetic field, moons and rings, orbit and rotation quirks, temperature extremes, what the sky would look like standing there, the missions that visited it, open mysteries, and what a human would experience. Use headed sections and real numbers.",
+        "Could we live there?" to "Could humans live on or near $n? Detail the hazards (gravity, radiation, pressure, temperature, atmosphere), the best realistic habitat concepts, and what daily life would be like.",
+        "Missions" to "List every spacecraft mission that has visited or studied $n, with dates, what each discovered, and the missions planned next.",
+        "How did it form?" to "Explain in cinematic detail how $n formed and evolved over 4.6 billion years, including the leading theories and what is still debated.",
+        "Signals & sound" to "What real radio emissions, plasma waves or recorded sounds have spacecraft detected from or near $n? Explain how scientists convert such data into audio, and say clearly which sounds are real recordings and which are artistic interpretations."
+    )
+}
+
+
+2. CosmosSound.kt (new)
+
+package com.example.aiforge
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.SystemClock
+import kotlin.math.*
+import kotlin.random.Random
+
+internal object CosmosSound {
+    private const val SR = 22050
+    private val TAU = 2 * PI
+    private val notes = floatArrayOf(261.63f, 311.13f, 392.00f, 466.16f, 523.25f, 622.25f)
+    private val pings = ArrayList<AudioTrack>()
+    private val voices = HashMap<String, AudioTrack>()
+    private val lastVoice = HashMap<String, Long>()
+    private var drone: AudioTrack? = null
+    @Volatile private var ready = false
+    @Volatile private var muted = false
+    @Volatile private var paused = false
+    private var lastPing = 0L
+
+    private fun track(data: ShortArray, loop: Boolean): AudioTrack {
+        val t = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(data.size * 2)
+            .setTransferMode(AudioTrack.MODE_STATIC).build()
+        t.write(data, 0, data.size)
+        if (loop) t.setLoopPoints(0, data.size, -1)
+        return t
+    }
+
+    private fun synth(len: Double, f: (Double) -> Double): ShortArray {
+        val n = (SR * len).toInt()
+        val d = DoubleArray(n) { f(it / SR.toDouble()) }
+        var peak = 1e-6
+        for (v in d) peak = max(peak, abs(v))
+        val fadeN = SR * .03
+        return ShortArray(n) { i ->
+            val fade = min(1.0, min(i.toDouble(), (n - 1 - i).toDouble()) / fadeN)
+            (d[i] / peak * .85 * fade * Short.MAX_VALUE).toInt().toShort()
+        }
+    }
+
+    private fun swell(t: Double, len: Double) = sin(PI * t / len).coerceAtLeast(0.0)
+
+    /** One signature sound per body. */
+    private fun voiceData(name: String): ShortArray = when (name) {
+        "Sun" -> { val rn = Random(1); var lp = 0.0
+            synth(3.5) { t -> lp += .02 * ((rn.nextDouble() * 2 - 1) - lp)
+                (sin(TAU * 38 * t) * .6 + sin(TAU * 57 * t + 2 * sin(TAU * .3 * t)) * .4 + lp * 6) * swell(t, 3.5).pow(1.5) } }
+        "Mercury" -> { val ts = doubleArrayOf(0.0, .45, 1.1, 1.65, 2.4); val fs = doubleArrayOf(2100.0, 2800.0, 3400.0, 2450.0, 3100.0)
+            synth(3.0) { t -> var s = 0.0
+                for (k in ts.indices) { val dt = t - ts[k]
+                    if (dt >= 0) s += sin(TAU * fs[k] * dt) * exp(-dt * 28) + .4 * sin(TAU * fs[k] * 2.4 * dt) * exp(-dt * 40) }
+                s } }
+        "Venus" -> synth(3.5) { t ->
+            (sin(TAU * 98 * t) + sin(TAU * 98.8 * t) + .6 * sin(TAU * 147 * t + sin(TAU * .4 * t))) *
+                (.6 + .4 * sin(TAU * 1.4 * t)) * swell(t, 3.5) }
+        "Earth" -> synth(3.2) { t -> var s = 0.0
+            for (t0 in doubleArrayOf(.2, 1.1, 1.9)) { val dt = t - t0   // whistlers: descending sweep
+                if (dt in 0.0..1.0) s += sin(TAU * (1000 * (1 - exp(-3 * dt)) + 300 * dt)) * exp(-dt * 2.5) * min(1.0, dt * 30) * .8 }
+            for (t0 in doubleArrayOf(1.4, 1.65, 1.9, 2.4, 2.65)) { val dt = t - t0   // dawn chorus: rising chirps
+                if (dt in 0.0..0.4) s += sin(TAU * (900 * dt + 1800 * dt * dt)) * sin(PI * dt / .4) * .5 }
+            s + sin(TAU * 110 * t) * .12 * swell(t, 3.2) }
+        "Moon" -> synth(3.0) { t -> var s = 0.0
+            for (t0 in doubleArrayOf(0.0, 1.0, 2.0)) { val dt = t - t0
+                if (dt >= 0) s += sin(TAU * (60 * dt + 4 * (1 - exp(-12 * dt)))) * exp(-dt * 9) + .3 * sin(TAU * 420 * dt) * exp(-dt * 60) }
+            s }
+        "Mars" -> { val rn = Random(5); var lp = 0.0
+            synth(3.5) { t -> lp += (.02 + .05 * (.5 + .5 * sin(TAU * .5 * t))) * ((rn.nextDouble() * 2 - 1) - lp)
+                (lp * 12 + sin(TAU * 110 * t) * .12 + sin(TAU * 165 * t + 1.5 * sin(TAU * .2 * t)) * .07) * swell(t, 3.5) } }
+        "Ceres" -> { val rn = Random(13); val cl = DoubleArray(12) { rn.nextDouble() * 2.8 }; val nz = Random(14)
+            synth(3.0) { t -> var s = 0.0
+                for (t0 in cl) { val dt = t - t0; if (dt in 0.0..0.01) s += (nz.nextDouble() * 2 - 1) * (1 - dt / .01) * .9 }
+                for (t0 in doubleArrayOf(0.0, 1.4)) { val dt = t - t0; if (dt >= 0) s += sin(TAU * 150 * dt) * exp(-dt * 14) * .5 }
+                s } }
+        "Jupiter" -> { val rn = Random(9); var lp = 0.0; val bt = DoubleArray(20) { rn.nextDouble() * 2.7 }
+            synth(3.4) { t -> lp += .05 * ((rn.nextDouble() * 2 - 1) - lp)
+                var s = 0.0
+                for (t0 in bt) { val dt = t - t0   // decametric S-bursts: fast downward chirps
+                    if (dt in 0.0..0.25) s += sin(TAU * (1800 * (1 - exp(-25 * dt)) / 25 + 250 * dt)) * exp(-dt * 18) * .5 }
+                s + (sin(TAU * 48 * t) * .5 + sin(TAU * 96 * t + sin(TAU * .7 * t)) * .3 + lp * 2.5) * swell(t, 3.4) } }
+        "Saturn" -> synth(4.0) { t ->
+            (sin(TAU * 220 * t + 3 * sin(TAU * .35 * t)) + .7 * sin(TAU * 330.5 * t + 2 * sin(TAU * .27 * t + 1)) +
+                .5 * sin(TAU * 441.2 * t + 4 * sin(TAU * .19 * t + 2)) +
+                .25 * sin(TAU * 1320 * t) * (.5 + .5 * sin(TAU * .8 * t))) * swell(t, 4.0) }
+        "Uranus" -> synth(3.5) { t ->
+            (sin(TAU * 174 * t + 5 * sin(TAU * 1.1 * t) * exp(-t * .5)) * (.6 + .4 * sin(TAU * .45 * t)) +
+                .3 * sin(TAU * 261.7 * t) * (.5 + .5 * sin(TAU * .2 * t))) * swell(t, 3.5) }
+        "Neptune" -> { val rn = Random(11); var lp = 0.0
+            synth(3.6) { t -> lp += .004 * ((rn.nextDouble() * 2 - 1) - lp)
+                var s = lp * 35 * swell(t, 3.6)
+                for (t0 in doubleArrayOf(.1, 1.7)) { val dt = t - t0
+                    if (dt >= 0) s += sin(TAU * 85 * dt) * exp(-dt * 2.2) + .3 * sin(TAU * 170 * dt) * exp(-dt * 4) }
+                s } }
+        "Pluto" -> { val ts = doubleArrayOf(.3, 1.6, 2.5); val fs = doubleArrayOf(1760.0, 2349.0, 2093.0)
+            synth(3.4) { t -> var s = 0.0
+                for (k in ts.indices) for (e in 0..1) { val dt = t - ts[k] - e * .35
+                    if (dt >= 0) s += sin(TAU * fs[k] * dt) * exp(-dt * 3) * (if (e == 0) 1.0 else .3) }
+                s } }
+        "Comet" -> { val rn = Random(15); var lp = 0.0
+            synth(3.0) { t -> val n = rn.nextDouble() * 2 - 1; lp += .3 * (n - lp)
+                (n - lp) * exp(-t * 1.1) * .8 + sin(TAU * (3000 * t - 400 * t * t)) * .15 * exp(-t * 1.5) } }
+        else -> { val f0 = 90.0 + (name.hashCode() and 63)
+            synth(2.5) { t -> var s = 0.0
+                for (t0 in doubleArrayOf(0.0, .7, 1.5)) { val dt = t - t0
+                    if (dt >= 0) s += sin(TAU * (f0 * dt + 3 * (1 - exp(-15 * dt)))) * exp(-dt * 10) + .4 * sin(TAU * f0 * 3.1 * dt) * exp(-dt * 30) }
+                s } }
+    }
+
+    fun start() {
+        if (ready) return
+        Thread {
+            try {
+                val list = notes.map { f ->
+                    val n = (SR * 1.8f).toInt()
+                    track(ShortArray(n) { i ->
+                        val t = i / SR.toDouble()
+                        val env = exp(-t * 2.6); val atk = min(1.0, t / 0.005)
+                        val ph = 2 * PI * (f * t - 0.012 * f * t * t)
+                        val s = sin(ph) * .55 + sin(2 * PI * f * 2.76 * t) * .18 * exp(-t * 7) +
+                            sin(2 * PI * f * .5 * t) * .25 * exp(-t * 3) +
+                            sin(2 * PI * (70 * t - 25 * t * t)) * .5 * exp(-t * 10)
+                        (s * env * atk * Short.MAX_VALUE * .6).toInt().coerceIn(-32767, 32767).toShort()
+                    }, false)
+                }
+                val dn = SR * 8 // 8s loop; each frequency completes whole cycles so it loops seamlessly
+                val d = track(ShortArray(dn) { i ->
+                    val t = i / SR.toDouble()
+                    val s = (sin(2 * PI * 55.0 * t) + sin(2 * PI * 55.125 * t)) * .30 + sin(2 * PI * 82.5 * t) * .20 +
+                        sin(2 * PI * 110.0 * t) * .12 * (.6 + .4 * sin(2 * PI * .25 * t)) +
+                        sin(2 * PI * 165.0 * t) * .05 * (.5 + .5 * sin(2 * PI * .125 * t + 1))
+                    (s * Short.MAX_VALUE * .5).toInt().coerceIn(-32767, 32767).toShort()
+                }, true)
+                d.setVolume(if (muted) 0f else .22f)
+                if (!paused) d.play()
+                synchronized(pings) { pings.clear(); pings.addAll(list) }
+                drone = d
+                ready = true
+                val vs = HashMap<String, AudioTrack>()
+                for (b in cBodies) vs[b.name] = track(voiceData(b.name), false)
+                synchronized(voices) { voices.clear(); voices.putAll(vs) }
+            } catch (_: Exception) { }
+        }.start()
+    }
+
+    fun ping(idx: Int, vol: Float) {
+        if (muted || paused || !ready) return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastPing < 70) return
+        lastPing = now
+        try {
+            val t = synchronized(pings) { pings.getOrNull(idx) } ?: return
+            t.stop(); t.reloadStaticData(); t.setVolume(vol.coerceIn(.2f, 1f)); t.play()
+        } catch (_: Exception) { }
+    }
+
+    fun voice(name: String, vol: Float) {
+        if (muted || paused || !ready) return
+        val now = SystemClock.uptimeMillis()
+        if (now - (lastVoice[name] ?: 0L) < 400) return
+        lastVoice[name] = now
+        try {
+            val t = synchronized(voices) { voices[name] } ?: return
+            t.stop(); t.reloadStaticData(); t.setVolume(vol.coerceIn(0f, 1f)); t.play()
+        } catch (_: Exception) { }
+    }
+
+    fun setMuted(m: Boolean) { muted = m; try { drone?.setVolume(if (m) 0f else .22f) } catch (_: Exception) { } }
+    fun pause() { paused = true; try { drone?.pause() } catch (_: Exception) { } }
+    fun resume() { paused = false; try { drone?.play() } catch (_: Exception) { } }
+    fun release() {
+        ready = false
+        try {
+            synchronized(pings) { pings.forEach { it.release() }; pings.clear() }
+            synchronized(voices) { voices.values.forEach { it.release() }; voices.clear() }
+            drone?.release()
+        } catch (_: Exception) { }
+        drone = null
+    }
+}
+
+
+3. CosmosDraw.kt (new)
+
+package com.example.aiforge
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import kotlin.math.*
+
+// ───────── MASTER DRAW ─────────
+internal fun DrawScope.drawCosmos(
+    now: Float, dp: Float, stars: List<CStar>, flights: List<CFlight>,
+    ripples: List<CRipple>, shoots: List<CShoot>, selected: CBody?
+) {
+    val w = size.width; val h = size.height
+    val cam = camOffset(now, dp)
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF01020A), Color(0xFF060A1E), Color(0xFF0C0722))))
+
+    listOf(Triple(.2f, .25f, Color(0xFF6A2BD9)), Triple(.85f, .6f, Color(0xFF0FA3B8)), Triple(.4f, .9f, Color(0xFFB8327A)))
+        .forEachIndexed { i, (bx, by, col) ->
+            val c = Offset(w * (bx + .04f * sin(now * .05f + i)), h * (by + .03f * cos(now * .04f + i * 2f))) + cam * .3f
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = .16f), Color.Transparent), center = c, radius = w * .8f),
+                radius = w * .8f, center = c)
+        }
+
+    val pos = flights.map { flightPos(it, now, cam) }
+    val wells = ArrayList<CWell>()
+    flights.forEachIndexed { i, f ->
+        if (f.body.kind != CKind.ASTEROID && f.body.kind != CKind.COMET && f.dur > 0f) wells.add(CWell(pos[i], f.radius))
+    }
+
+    // spacetime grid
+    val step = 46f * dp; val sub = step / 2.2f
+    val gShift = cam * .6f
+    val grid = Path()
+    var y = -step
+    while (y <= h + step) {
+        var x = -step; var first = true
+        while (x <= w + step) {
+            val q = disp(Offset(x, y) + gShift, now, dp, ripples, wells)
+            if (first) { grid.moveTo(q.x, q.y); first = false } else grid.lineTo(q.x, q.y)
+            x += sub
+        }
+        y += step
+    }
+    var gx = -step
+    while (gx <= w + step) {
+        var yy = -step; var first = true
+        while (yy <= h + step) {
+            val q = disp(Offset(gx, yy) + gShift, now, dp, ripples, wells)
+            if (first) { grid.moveTo(q.x, q.y); first = false } else grid.lineTo(q.x, q.y)
+            yy += sub
+        }
+        gx += step
+    }
+    drawPath(grid, Color(0xFF6FA0FF).copy(alpha = .12f), style = Stroke(1.1f * dp))
+
+    // 40 stationary twinkling stars
+    for (s in stars) {
+        val p = disp(Offset(s.x * w, s.y * h), now, dp, ripples, null)
+        val tw = .5f + .5f * sin(now * s.speed + s.phase)
+        val a = .25f + .75f * tw
+        val sz = s.size * dp * (.85f + .3f * tw)
+        drawCircle(s.tint.copy(alpha = a * .18f), sz * 4f, p)
+        drawCircle(s.tint.copy(alpha = a), sz, p)
+        if (s.size > 1.5f) {
+            val l = sz * 6f * a
+            drawLine(s.tint.copy(alpha = a * .7f), Offset(p.x - l, p.y), Offset(p.x + l, p.y), strokeWidth = dp * .8f)
+            drawLine(s.tint.copy(alpha = a * .7f), Offset(p.x, p.y - l), Offset(p.x, p.y + l), strokeWidth = dp * .8f)
+        }
+    }
+
+    // shooting stars
+    for (s in shoots) {
+        val age = now - s.t0; val k = age / s.dur
+        if (k < 0f || k > 1f) continue
+        val head = s.start + s.dir * (900f * dp * age)
+        val tail = head - s.dir * s.len
+        val a = sin(PI.toFloat() * k).coerceIn(0f, 1f)
+        drawLine(Brush.linearGradient(listOf(Color.White.copy(alpha = a), CosmosCyan.copy(alpha = a * .45f), Color.Transparent),
+            start = head, end = tail), head, tail, strokeWidth = 2.2f * dp, cap = StrokeCap.Round)
+        drawCircle(Color(0xFF9FEFFF).copy(alpha = a * .3f), 7f * dp, head)
+        drawCircle(Color.White.copy(alpha = a), 2f * dp, head)
+    }
+
+    // bodies, far to near (depth only affects parallax and haze, never size)
+    for (i in flights.indices.sortedBy { flights[it].depth }) {
+        val f = flights[i]; if (f.dur == 0f) continue
+        val b = f.body; val r = f.radius
+        val c = disp(pos[i], now, dp, ripples, null)
+        val reach = if (b.kind == CKind.COMET) r * 24f else r * 2.9f + 40f * dp
+        if (c.x < -reach || c.x > size.width + reach || c.y < -reach || c.y > size.height + reach) continue
+        drawSignal(b, c, r, now, dp, now - f.pulseT)
+        val haze = .65f + .35f * f.depth
+        when (b.kind) {
+            CKind.SUN -> drawSun(b, c, r, now)
+            CKind.ASTEROID -> drawAsteroid(b, c, r, now, f.spin)
+            CKind.COMET -> { val v = f.end - f.start; drawComet(c, r, v / v.getDistance()) }
+            else -> drawPlanet(b, c, r, now, dp, haze)
+        }
+        if (b === selected) drawTarget(b, c, r, now, dp)
+    }
+
+    // quantum rings from touches
+    for (rp in ripples) {
+        val age = now - rp.t0
+        if (age < 0f || age > COSMOS_LIFE) continue
+        val fr = age / COSMOS_LIFE
+        val front = 150f * dp * age
+        for (i in 0..2) {
+            val rad = front - i * 38f * dp
+            if (rad < 4f) continue
+            val a = (1f - fr).pow(1.6f) * (1f - i * .28f) * rp.power.coerceAtMost(1f)
+            drawCircle(
+                lerp(CosmosCyan, Color(0xFFB86BFF), i / 2f).copy(alpha = a * .9f), rad, rp.c,
+                style = Stroke((2.4f - i * .5f) * dp,
+                    pathEffect = if (i == 1) PathEffect.dashPathEffect(floatArrayOf(10f * dp, 14f * dp), now * 30f) else null)
+            )
+        }
+        for (j in 0 until 14) {
+            val ang = j * 6.2832f / 14f + now * .6f
+            val rr = front * (1f + .04f * sin(now * 5f + j))
+            if (rr < 4f) continue
+            val tw = .5f + .5f * sin(now * 7f + j * 1.7f)
+            drawCircle(Color.White.copy(alpha = (1f - fr) * tw * .9f), 1.8f * dp,
+                Offset(rp.c.x + cos(ang) * rr, rp.c.y + sin(ang) * rr))
+        }
+        if (age < .5f) drawCircle(Color.White.copy(alpha = (1f - age / .5f) * .8f), (10f + 30f * age) * dp, rp.c)
+    }
+}
+
+// ───────── SIGNAL RINGS + TARGET ─────────
+private fun DrawScope.drawSignal(b: CBody, c: Offset, r: Float, now: Float, dp: Float, pulseAge: Float) {
+    for (k in 0..1) {
+        val ph = (now * b.sigRate + k * .5f) % 1f
+        val rad = r * 1.4f + (r * 2.4f + 16f * dp) * ph
+        drawCircle(b.c1.copy(alpha = (1f - ph).pow(2f) * .28f), rad, c, style = Stroke(1.2f * dp))
+    }
+    if (pulseAge in 0f..2.5f) {
+        val k = pulseAge / 2.5f
+        drawCircle(b.c1.copy(alpha = (1f - k).pow(1.5f) * .7f), r * 1.4f + (r * 5f + 70f * dp) * k, c, style = Stroke(2f * dp))
+    }
+}
+
+private fun DrawScope.drawTarget(b: CBody, c: Offset, r: Float, now: Float, dp: Float) {
+    val rr = max(r * (if (b.rings == 1) 2.25f else 1.35f), 26f * dp)
+    drawCircle(CosmosCyan.copy(alpha = .85f), rr, c,
+        style = Stroke(1.6f * dp, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f * dp, 8f * dp), now * 40f)))
+    for (k in 0 until 4) {
+        val a = now * .8f + k * (PI.toFloat() / 2f)
+        drawLine(CosmosCyan, Offset(c.x + cos(a) * rr, c.y + sin(a) * rr),
+            Offset(c.x + cos(a) * (rr + 10f * dp), c.y + sin(a) * (rr + 10f * dp)), strokeWidth = 2f * dp)
+    }
+}
+
+// ───────── SURFACE FEATURES ON A ROTATING SPHERE ─────────
+private fun DrawScope.drawFeats(b: CBody, c: Offset, r: Float, rot: Float, now: Float) {
+    for (ft in b.feats) {
+        if (ft.kind == 6) { // polar cap
+            val sgn = if (ft.lat > 0f) 1f else -1f
+            val y = c.y - sgn * r * (1f - ft.h * .4f)
+            drawOval(ft.color, Offset(c.x - r * ft.w, y - r * ft.h), Size(2f * r * ft.w, 2f * r * ft.h))
+            continue
+        }
+        val lonR = ft.lon + rot * (if (ft.kind == 2) 1.6f else 1f)
+        val cl = cos(ft.lat)
+        val z = cl * cos(lonR)
+        if (z < .03f) continue
+        val x = c.x + r * cl * sin(lonR)
+        val y = c.y - r * sin(ft.lat)
+        val zz = z.coerceAtLeast(.12f)
+        val sx = ft.w * r * zz; val sy = ft.h * r
+        val fade = z.pow(.5f)
+        val col = ft.color.copy(alpha = ft.color.alpha * fade)
+        when (ft.kind) {
+            3 -> { // city lights: only on the night side
+                val nx = cl * sin(lonR); val ny = -sin(ft.lat)
+                if (nx * -.378f + ny * -.378f + z * .845f < -.05f)
+                    drawCircle(col.copy(alpha = col.alpha * (.6f + .4f * sin(now * 3f + ft.lon * 9f))), max(r * .012f, .6f), Offset(x, y))
+            }
+            1 -> {
+                drawOval(Color.Black.copy(alpha = .28f * fade), Offset(x - sx, y - sy), Size(2f * sx, 2f * sy))
+                drawOval(col, Offset(x - sx, y - sy), Size(2f * sx, 2f * sy), style = Stroke(max(r * .008f, .6f)))
+            }
+            4 -> {
+ 
