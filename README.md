@@ -1,8 +1,8 @@
-# AiForge Studio (`com.aistudio.aiforge.vxpt`) — v15.0
+# AiForge Studio (`app.emergent.fierceforgeios2c75fc60`) — v1.0.31
 
 **AiForge Studio** is a multi-modal AI creation studio and 4K 60/120fps WebGL/Three.js workspace built with **Android (Kotlin + Jetpack Compose)**, a **60fps GPU-Instanced Desktop & Laptop Web Dashboard (`web/index.html`)**, a **FastAPI + Grok Bidirectional WebSocket Tunnel (`web/fastapi_grok_ws_server.py`)**, **Firebase AI Logic (`Firebase.ai`)**, **Cloud Firestore**, **Room SQLite**, and **Google Play Billing**.
 
-Repository: [`https://github.com/AiForge-Studio/com.-aistudio.aiforge.vxpt.git`](https://github.com/AiForge-Studio/com.-aistudio.aiforge.vxpt.git)
+Repository: [`https://github.com/Smokecasino777-1/Aistudio-Forged-Emergent-Public`](https://github.com/Smokecasino777-1/Aistudio-Forged-Emergent-Public)
 
 ---
 
@@ -156,7 +156,7 @@ Supported optional host keys in `.env`:
 # Compile Debug APK
 gradle assembleDebug
 
-# Build Release Android App Bundle (AAB) for Google Play Console (v15.0 / versionCode 15)
+# Build Release Android App Bundle (AAB) for Google Play Console (v1.0.31 / versionCode 157)
 gradle bundleRelease
 ```
 
