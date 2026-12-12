@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service — AiForge</title>
+  <meta name="description" content="Terms of Service for AiForge: user rights, account terms, acceptable use, AI content ownership, Google Play billing, subscription plans, and limitation of liability." />
+  <link rel="icon" type="image/webp" href="/assets/aistudio/ic_launcher_20a6e866.webp" />
+  <style>
+    :root {
+      --bg: #040914;
+      --bg-card: rgba(10, 18, 36, 0.88);
+      --cyan: #00e5ff;
+      --cyan-glow: rgba(0, 229, 255, 0.28);
+      --magenta: #f43f5e;
+      --purple: #8b5cf6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --text: #f0fdf4;
+      --text-muted: #94a3b8;
+      --border: rgba(0, 229, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.7;
+      background-image: 
+        radial-gradient(circle at 10% 15%, rgba(0, 229, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 70%, rgba(244, 63, 94, 0.07) 0%, transparent 45%),
+        linear-gradient(180deg, #02060d 0%, #040914 50%, #02050c 100%);
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Nav */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 9, 20, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, #ffffff 40%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(0, 229, 255, 0.1);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--cyan);
+      color: #040914;
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    /* Terms Header */
+    .policy-header {
+      padding: 48px 0 32px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 36px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(30px, 4.5vw, 42px);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 30%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .meta-line {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Content Sections */
+    .policy-content {
+      padding-bottom: 64px;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .section-card h2 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+    }
+
+    .section-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: rgba(0, 229, 255, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-size: 13px;
+      font-family: ui-monospace, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 12px 0 16px 20px;
+      color: #cbd5e1;
+      font-size: 15px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    strong {
+      color: #fff;
+    }
+
+    .highlight-box {
+      background: rgba(0, 229, 255, 0.07);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 14px;
+      color: #e0f2fe;
+    }
+
+    .danger-box {
+      background: rgba(244, 63, 94, 0.08);
+      border-left: 3px solid var(--magenta);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 14px;
+      color: #ffe4e6;
+    }
+
+    .pricing-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+
+    .pricing-table th, .pricing-table td {
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      padding: 12px 14px;
+      text-align: left;
+    }
+
+    .pricing-table th {
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--cyan);
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+    }
+
+    .pricing-table tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .contact-card {
+      background: linear-gradient(135deg, rgba(10, 20, 44, 0.95), rgba(4, 9, 20, 0.95));
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 28px;
+      text-align: center;
+      margin-top: 36px;
+      box-shadow: 0 0 24px var(--cyan-glow);
+    }
+
+    .contact-email {
+      display: inline-block;
+      margin-top: 14px;
+      font-family: ui-monospace, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--cyan);
+      text-decoration: none;
+      background: rgba(0, 229, 255, 0.1);
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      transition: all 0.2s ease;
+    }
+
+    .contact-email:hover {
+      background: var(--cyan);
+      color: #040914;
+      box-shadow: 0 0 16px var(--cyan-glow);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: #02060f;
+      padding: 32px 0;
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav>
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <img src="/assets/aistudio/ic_launcher_20a6e866.webp" alt="AiForge Logo" class="brand-logo" />
+        <span class="brand-title">AiForge</span>
+      </a>
+      <div class="nav-links">
+        <a href="/privacy.html" class="nav-link">Privacy Policy</a>
+        <a href="/" class="back-btn">← Back to AiForge</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="container policy-header">
+    <div class="badge">LEGAL AGREEMENT • TERMS OF SERVICE</div>
+    <h1>Terms of Service</h1>
+    <div class="meta-line">
+      Effective Date: December 11, 2026 • Version 1.0.31 • Contact: jraycwalker@gmail.com
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container policy-content">
+
+    <!-- 1. Acceptance of Terms & Service Scope -->
+    <div class="section-card">
+      <h2><span class="section-num">01</span> AiForge Service & Acceptance of Terms</h2>
+      <p>
+        Welcome to <strong>AiForge</strong> ("AiForge", "we", "us", or "our"), a mobile generative creation studio and web platform 
+        engineered to deliver multimodal artificial intelligence tools. AiForge empowers creators to generate, render, and edit 
+        high-fidelity images, cinematic videos, parametric 3D CAD meshes (STL/OBJ), synthesized audio, and music tracks.
+      </p>
+      <p>
+        By downloading, installing, accessing, or using the AiForge application or web services, you agree to be bound by these 
+        <strong>Terms of Service</strong> ("Terms") and our <a href="/privacy.html" style="color:var(--cyan); text-decoration:underline;">Privacy Policy</a>. 
+        If you do not agree to these Terms, do not install, access, or use AiForge.
+      </p>
+      <div class="highlight-box">
+        <strong>Eligibility:</strong> You must be at least 13 years of age (or the minimum legal age required in your country of residence 
+        to consent to digital services) to use AiForge. If you are under 18, you represent that your parent or legal guardian has reviewed 
+        and agreed to these Terms on your behalf.
+      </div>
+    </div>
+
+    <!-- 2. Accounts, Authentication & Security -->
+    <div class="section-card">
+      <h2><span class="section-num">02</span> User Accounts & Security</h2>
+      <p>
+        Certain features of AiForge require an authenticated account. You may sign in using Google Sign-In (via Android Jetpack 
+        Credential Manager) or email/password authentication managed securely through <strong>Firebase Authentication</strong>.
+      </p>
+      <ul>
+        <li>
+          <strong>Account Responsibility:</strong> You are responsible for safeguarding your login credentials and for all activities 
+          that occur under your account. You agree to notify us immediately at <strong>jraycwalker@gmail.com</strong> if you detect any 
+          unauthorized use or security breach.
+        </li>
+        <li>
+          <strong>Fair Use & Device Safeguards:</strong> To protect our shared cloud GPU infrastructure and prevent automated bot abuse, 
+          free tier generation quotas are enforced through secure hardware device fingerprinting. Bypassing account limits through 
+          automated multi-account creation or virtual machine spoofing is strictly prohibited and constitutes grounds for immediate account suspension.
+        </li>
+        <li>
+          <strong>Account Information:</strong> You agree to provide accurate, current, and complete registration information and to keep 
+          such information updated.
+        </li>
+      </ul>
+    </div>
+
+    <!-- 3. Acceptable Use Policy -->
+    <div class="section-card">
+      <h2><span class="section-num">03</span> Acceptable Use Policy</h2>
+      <p>
+        You agree to use AiForge solely for lawful creative, artistic, professional, and commercial purposes in full compliance with 
+        all applicable local, national, and international laws and regulations.
+      </p>
+      <div class="danger-box">
+        <strong>Strictly Prohibited Uses:</strong> You may NOT use AiForge to generate, transmit, process, or distribute:
+        <ul style="margin:8px 0 0 16px;">
+          <li>Child sexual abuse material (CSAM) or any content that exploits or harms minors.</li>
+          <li>Content that promotes violence, terrorism, illegal acts, self-harm, hate speech, or harassment against individuals or protected groups.</li>
+          <li>Non-consensual deepfakes, defamatory material, or deceptive impersonation of real persons.</li>
+          <li>Malware, viruses, trojans, denial-of-service payloads, or tools intended to compromise computer systems.</li>
+          <li>Content that infringes any patent, copyright, trademark, trade secret, privacy, or publicity right of any third party.</li>
+          <li>Automated scraping, reverse engineering, decompiling, or probing of AiForge application binaries, server endpoints, or App Check tokens.</li>
+        </ul>
+      </div>
+      <p>
+        Violation of this Acceptable Use Policy may result in immediate termination of your account, forfeiture of remaining token balances, 
+        and, where appropriate, referral to law enforcement authorities.
+      </p>
+    </div>
+
+    <!-- 4. User Content & AI-Generated Content -->
+    <div class="section-card">
+      <h2><span class="section-num">04</span> User Inputs & AI-Generated Content</h2>
+      <p>
+        AiForge allows you to input text prompts, dimensional parameters, audio cues, and reference photos ("Inputs") and synthesize 
+        images, videos, 3D meshes, and audio clips ("Outputs").
+      </p>
+      <ul>
+        <li>
+          <strong>Ownership:</strong> As between you and AiForge, you retain all ownership rights in your Inputs and, to the maximum 
+          extent permitted by applicable law, in the Outputs generated through your authorized use of the service. AiForge asserts no 
+          ownership claim over your original creative prompts or resulting media.
+        </li>
+        <li>
+          <strong>License to AiForge:</strong> You grant AiForge a non-exclusive, worldwide, royalty-free license to transmit, reproduce, 
+          cache, and process your Inputs and Outputs solely to the extent necessary to provide, maintain, and deliver the service to you 
+          (e.g., executing generative pipelines via Google Cloud Functions and synchronizing metadata to your personal cloud library).
+        </li>
+        <li>
+          <strong>Nature of AI Outputs:</strong> You acknowledge that artificial intelligence technologies (including Google Gemini, 
+          Imagen, Veo, and Lyria) generate probabilistic results. Outputs may not always be completely unique, and other users submitting 
+          substantially similar prompts may receive similar generated content. You are responsible for reviewing and verifying the accuracy, 
+          quality, and legal suitability of all Outputs before publishing, commercializing, or 3D-printing them.
+        </li>
+      </ul>
+    </div>
+
+    <!-- 5. Subscriptions, Payments & Google Play Billing -->
+    <div class="section-card" id="subscriptions">
+      <h2><span class="section-num">05</span> Subscriptions, Token Packs & Google Play Billing</h2>
+      <p>
+        AiForge offers optional premium auto-renewing subscriptions and consumable pay-as-you-go Spark Token packs that unlock higher 
+        credit allowances, faster GPU rendering queues, 4K/120FPS exports, and advanced creative modes.
+      </p>
+
+      <table class="pricing-table">
+        <thead>
+          <tr>
+            <th>Plan Tier</th>
+            <th>Monthly Price</th>
+            <th>Yearly Price</th>
+            <th>Monthly Allowance</th>
+            <th>Features Included</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Pro Plus</strong></td>
+            <td><strong>$9.99 / mo</strong></td>
+            <td><strong>$94.99 / yr</strong><br /><span style="color:var(--emerald);font-size:12px;">$7.92/mo effective (Save 20%)</span></td>
+            <td>100 Credits / mo</td>
+            <td>1080p/4K Video Export, Fast 1K Imagen, Lyria Clip Music, 10% Credit Discount</td>
+          </tr>
+          <tr>
+            <td><strong>Creator Pro</strong></td>
+            <td><strong>$49.99 / mo</strong></td>
+            <td><strong>$479.99 / yr</strong><br /><span style="color:var(--emerald);font-size:12px;">$40.00/mo effective (Save 20%)</span></td>
+            <td>800 Credits / mo</td>
+            <td>Full 3D STL & CAD Studio, 21:9 Cinema Director, Lyria Pro Tracks, 20% Credit Discount</td>
+          </tr>
+          <tr>
+            <td><strong>Enterprise Sovereign</strong></td>
+            <td><strong>$199.99 / mo</strong></td>
+            <td><em style="color:var(--text-muted);">Monthly only</em><br /><span style="font-size:11px;">(Google Play $999.99 single-item cap)</span></td>
+            <td>5,000 Credits / mo</td>
+            <td>Dedicated 4K 120FPS GPU Priority, Full Commercial Rights, Multi-Scene Video, 25% Credit Discount</td>
+          </tr>
+          <tr>
+            <td><strong>Free Starter</strong></td>
+            <td><strong>$0.00</strong></td>
+            <td><strong>$0.00</strong></td>
+            <td>5 Credits Trial</td>
+            <td>Device-bound starter credits to explore image, video, 3D, and audio synthesis</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="highlight-box">
+        <strong>Pay-As-You-Go Spark Tokens:</strong> Consumable, non-expiring Spark Token packages (from $2.99 up to $500.00) 
+        can be purchased at any time for on-demand 3D STL printing, long video synthesis, or top-up rendering without a recurring commitment.
+      </div>
+
+      <p style="margin-top:16px;"><strong>Billing, Renewal, Cancellation, and Refund Terms:</strong></p>
+      <ul>
+        <li>
+          <strong>Billed Through Google Play:</strong> On Android, all subscription purchases and consumable token packs are processed, 
+          billed, and managed exclusively through <strong>Google Play Billing</strong> (with receipt validation and entitlement synchronization 
+          handled via <strong>RevenueCat</strong>). AiForge never collects, processes, or stores your credit card or financial information.
+        </li>
+        <li>
+          <strong>Automatic Renewal:</strong> Auto-renewing subscriptions (Pro Plus monthly/annual, Creator Pro monthly/annual, and Enterprise monthly) 
+          automatically renew at the beginning of each billing period unless cancelled at least 24 hours prior to the expiration of the current cycle. 
+          Your Google Play payment method will be charged automatically at the agreed rate.
+        </li>
+        <li>
+          <strong>Cancellation:</strong> You may cancel your subscription at any time through the Google Play Store on your Android device: 
+          <em>Google Play Store &gt; Profile Icon &gt; Payments &amp; subscriptions &gt; Subscriptions &gt; AiForge &gt; Cancel subscription</em>. 
+          Upon cancellation, your subscription remains active until the conclusion of your current paid billing period; no further renewals will occur.
+        </li>
+        <li>
+          <strong>Refund Policy:</strong> Payments and refund requests are governed directly by Google Play's standard refund policies. 
+          To request a refund, please follow Google Play's official refund procedure via Google Play customer support. Because Google Play 
+          controls all payment disbursements, AiForge cannot directly issue payment refunds outside Google Play's system.
+        </li>
+      </ul>
+    </div>
+
+    <!-- 6. Service Availability & Disclaimers -->
+    <div class="section-card">
+      <h2><span class="section-num">06</span> Service Availability & Disclaimers</h2>
+      <p>
+        We strive for exceptional reliability, low-latency rendering, and 24/7 service availability. However, you acknowledge that 
+        AiForge relies upon complex distributed cloud systems, third-party model inference endpoints, and wireless telecommunications networks.
+      </p>
+      <ul>
+        <li>
+          <strong>"AS IS" and "AS AVAILABLE":</strong> The AiForge application and cloud services are provided on an "AS IS" and "AS AVAILABLE" 
+          basis without warranties of any kind, whether express, implied, statutory, or otherwise, including but not limited to implied 
+          warranties of merchantability, fitness for a particular purpose, non-infringement, or uninterrupted operation.
+        </li>
+        <li>
+          <strong>Maintenance & Outages:</strong> We reserve the right to perform scheduled maintenance, software updates, and security 
+          patches that may temporarily interrupt services. We will make reasonable efforts to announce scheduled maintenance in advance.
+        </li>
+      </ul>
+    </div>
+
+    <!-- 7. Limitation of Liability -->
+    <div class="section-card">
+      <h2><span class="section-num">07</span> Limitation of Liability</h2>
+      <p>
+        To the fullest extent permissible by applicable law, in no event shall AiForge, its developer, affiliates, licensors, or suppliers 
+        be liable to you or any third party for any indirect, incidental, consequential, special, exemplary, or punitive damages (including, 
+        without limitation, damages for loss of profits, goodwill, business interruption, loss of data, hardware malfunction, or 3D printer damage) 
+        arising out of or in connection with your access to, use of, or inability to use the service, whether based in contract, tort, warranty, 
+        strict liability, or any other legal theory.
+      </p>
+      <p>
+        In jurisdictions that do not allow the exclusion or limitation of certain damages, our total cumulative liability shall be limited to 
+        the maximum extent permitted by law, not to exceed the amount you paid to AiForge in the twelve (12) months preceding the event giving rise to liability.
+      </p>
+    </div>
+
+    <!-- 8. Termination -->
+    <div class="section-card">
+      <h2><span class="section-num">08</span> Termination & Account Cancellation</h2>
+      <p>
+        You may terminate your agreement with AiForge at any time by ceasing all use of the application and requesting complete account 
+        and data deletion via <em>Settings &gt; Account &gt; Delete Account & Wipe Data</em> in the app, or by contacting us at 
+        <strong>jraycwalker@gmail.com</strong>.
+      </p>
+      <p>
+        We reserve the right to suspend or terminate your access to AiForge immediately, with or without prior notice, if you breach these 
+        Terms, engage in prohibited conduct, fail to pay required subscription fees through Google Play, or if we are required to do so by law.
+      </p>
+    </div>
+
+    <!-- 9. Changes to Terms -->
+    <div class="section-card">
+      <h2><span class="section-num">09</span> Modifications to These Terms</h2>
+      <p>
+        We may modify or revise these Terms from time to time to reflect changes in our services, technological capabilities, legal requirements, 
+        or pricing structures. When revisions are made, we will update the "Effective Date" at the top of this document and provide prominent notice 
+        within the application or on our website.
+      </p>
+      <p>
+        Your continued access to or use of AiForge after any revisions become effective constitutes your binding acceptance of the updated Terms.
+      </p>
+    </div>
+
+    <!-- 10. Privacy Policy Reference -->
+    <div class="section-card">
+      <h2><span class="section-num">10</span> Privacy Policy & Data Protection</h2>
+      <p>
+        Your privacy is paramount to us. Our collection, use, retention, and protection of your personal information and project data are 
+        governed by our comprehensive Privacy Policy. Please review our full privacy practices to understand your data rights:
+      </p>
+      <div class="highlight-box" style="text-align:center;">
+        Read the full <a href="/privacy.html" style="color:var(--cyan); font-weight:800; text-decoration:underline;">AiForge Privacy Policy</a> 
+        to learn how prompts, generation logs, and account records are protected.
+      </div>
+    </div>
+
+    <!-- 11. Contact Information -->
+    <div class="contact-card">
+      <h2 style="font-size:20px; font-weight:800; color:#fff; margin-bottom:8px;">Questions Regarding These Terms?</h2>
+      <p style="color:var(--text-muted); font-size:14px; max-width:540px; margin:0 auto 12px;">
+        If you have questions, feedback, or legal inquiries concerning these Terms of Service or subscription billing, please contact the developer directly:
+      </p>
+      <a href="mailto:jraycwalker@gmail.com?subject=AiForge%20Terms%20of%20Service%20Inquiry" class="contact-email">
+        ✉ jraycwalker@gmail.com
+      </a>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p>© 2026 AiForge. All rights reserved. • <a href="/" style="color:var(--cyan); text-decoration:none;">AiForge Home</a> • <a href="/privacy.html" style="color:var(--cyan); text-decoration:none;">Privacy Policy</a></p>
+    </div>
+  </footer>
+
+</body>
+</html>
