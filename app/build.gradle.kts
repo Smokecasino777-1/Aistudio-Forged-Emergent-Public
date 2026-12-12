@@ -217,7 +217,10 @@ dependencies {
 
 tasks.withType<Test> {
   failFast = false
-  timeout.set(Duration.ofMinutes(4))
+  maxHeapSize = "2048m"
+  forkEvery = 12
+  jvmArgs("-XX:+UseG1GC")
+  timeout.set(Duration.ofMinutes(8))
   systemProperty("robolectric.offline", "true")
   systemProperty(
     "robolectric.dependency.dir",

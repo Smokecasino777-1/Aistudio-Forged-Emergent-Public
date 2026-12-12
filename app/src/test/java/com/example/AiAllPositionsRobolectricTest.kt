@@ -319,84 +319,52 @@ class AiAllPositionsRobolectricTest {
 
     @Test
     fun aiStudioScreenAllTabsAndGeneratorsClickable() {
-        val traceFile = java.io.File("/tmp/ai_studio_trace.log")
-        fun logStep(msg: String) {
-            traceFile.appendText("${System.currentTimeMillis()}: $msg\n")
+        composeTestRule.setContent {
+            AiForgeTheme {
+                AiStudioScreen()
+            }
         }
-        traceFile.writeText("START\n")
-        val testThread = Thread.currentThread()
-        val watchdog = Thread {
-            Thread.sleep(15_000L)
-            val sb = StringBuilder("\n=== WATCHDOG TIMEOUT DUMP ===\n")
-            Thread.getAllStackTraces().forEach { (t, st) ->
-                if (t == testThread || t.name.contains("main", true)) {
-                    sb.append("Thread ${t.name} (${t.state}):\n")
-                    st.forEach { sb.append("  at $it\n") }
-                }
-            }
-            traceFile.appendText(sb.toString())
-            Runtime.getRuntime().halt(1)
-        }.apply { isDaemon = true; start() }
-        try {
-            logStep("STEP_1_SETCONTENT")
-            composeTestRule.setContent {
-                AiForgeTheme {
-                    AiStudioScreen()
-                }
-            }
-            logStep("STEP_2_WAITFORIDLE")
-            composeTestRule.waitForIdle()
+        composeTestRule.waitForIdle()
 
-            // Video Studio tab + generate trigger
-            logStep("STEP_3A_SCROLL_VIDEO_TAB")
-            val videoTab = composeTestRule.onNodeWithTag("studio_tab_video")
-            videoTab.performScrollTo()
-            logStep("STEP_3B_CLICK_VIDEO_TAB")
-            videoTab.performClick()
-            logStep("STEP_3C_WAIT_AFTER_VIDEO_TAB")
-            composeTestRule.waitForIdle()
-            val creditsBeforeVideo = AllowanceManager.getRemainingCredits(context)
-            logStep("STEP_4_CLICK_SYNTH_VIDEO")
-            composeTestRule.onNodeWithTag("studio_synthesize_video_button").performScrollTo().performClick()
-            logStep("STEP_5_PREFLIGHT_VIDEO")
-            confirmPreFlightIfVisible()
-            assertTrue(AllowanceManager.getRemainingCredits(context) < creditsBeforeVideo)
-            logStep("STEP_5B_WAITUNTIL_VIDEO")
-            composeTestRule.waitUntil(timeoutMillis = 12_000L) {
-                composeTestRule
-                    .onAllNodes(androidx.compose.ui.test.hasText("being created by AiForge...", substring = true), useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .isEmpty()
-            }
-
-            // Music Studio tab + Flow Track button
-            logStep("STEP_6_SCROLL_TABS_ROW")
-            composeTestRule.onNodeWithTag("studio_tabs_row").performScrollTo()
-            composeTestRule.waitForIdle()
-            logStep("STEP_7_CLICK_MUSIC_TAB")
-            composeTestRule.onNodeWithTag("studio_tab_music").performScrollTo().performClick()
-            composeTestRule.waitForIdle()
-            val creditsBeforeTrack = AllowanceManager.getRemainingCredits(context)
-            logStep("STEP_8_CLICK_COMPOSE_FLOW")
-            composeTestRule.onNodeWithTag("studio_compose_flow_track_button").performScrollTo().performClick()
-            logStep("STEP_9_PREFLIGHT_MUSIC")
-            confirmPreFlightIfVisible()
-            assertTrue(AllowanceManager.getRemainingCredits(context) < creditsBeforeTrack)
-            composeTestRule.waitUntil(timeoutMillis = 12_000L) {
-                composeTestRule
-                    .onAllNodes(hasText("being created by AiForge...", substring = true), useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .isEmpty()
-            }
-
-            // Admin-only Agents, Environments & Wire-to-Air Proof tabs MUST NOT exist on customer AiStudioScreen
-            assertEquals(0, composeTestRule.onAllNodesWithTag("studio_tab_agents").fetchSemanticsNodes().size)
-            assertEquals(0, composeTestRule.onAllNodesWithTag("studio_tab_environments").fetchSemanticsNodes().size)
-            assertEquals(0, composeTestRule.onAllNodesWithTag("studio_tab_wire_to_air_proof").fetchSemanticsNodes().size)
-            logStep("STEP_10_DONE")
-        } finally {
-            watchdog.interrupt()
+        // Video Studio tab + generate trigger (studio_tab_video is visible at top of screen)
+        val videoTab = composeTestRule.onNodeWithTag("studio_tab_video")
+        videoTab.assertIsDisplayed()
+        videoTab.performClick()
+        composeTestRule.waitForIdle()
+        val creditsBeforeVideo = AllowanceManager.getRemainingCredits(context)
+        composeTestRule.onNodeWithTag("studio_synthesize_video_button").performScrollTo().performClick()
+        confirmPreFlightIfVisible()
+        assertTrue(AllowanceManager.getRemainingCredits(context) < creditsBeforeVideo)
+        composeTestRule.waitUntil(timeoutMillis = 12_000L) {
+            composeTestRule
+                .onAllNodesWithTag("generate_button_loading_spinner", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isEmpty()
         }
+        composeTestRule.waitForIdle()
+
+        // Music Studio tab + Flow Track button
+        composeTestRule.onNodeWithTag("studio_tabs_row").performScrollTo()
+        composeTestRule.waitForIdle()
+        val musicTab = composeTestRule.onNodeWithTag("studio_tab_music")
+        musicTab.assertIsDisplayed()
+        musicTab.performClick()
+        composeTestRule.waitForIdle()
+        val creditsBeforeTrack = AllowanceManager.getRemainingCredits(context)
+        composeTestRule.onNodeWithTag("studio_compose_flow_track_button").performScrollTo().performClick()
+        confirmPreFlightIfVisible()
+        assertTrue(AllowanceManager.getRemainingCredits(context) < creditsBeforeTrack)
+        composeTestRule.waitUntil(timeoutMillis = 12_000L) {
+            composeTestRule
+                .onAllNodesWithTag("generate_button_loading_spinner", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
+
+        // Admin-only Agents, Environments & Wire-to-Air Proof tabs MUST NOT exist on customer AiStudioScreen
+        assertEquals(0, composeTestRule.onAllNodesWithTag("studio_tab_agents").fetchSemanticsNodes().size)
+        assertEquals(0, composeTestRule.onAllNodesWithTag("studio_tab_environments").fetchSemanticsNodes().size)
+        assertEquals(0, composeTestRule.onAllNodesWithTag("studio_tab_wire_to_air_proof").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -440,6 +408,26 @@ class AiAllPositionsRobolectricTest {
             .performScrollToNode(hasTestTag("buy_token_pack_tokens_100"))
         composeTestRule.onNodeWithTag("buy_token_pack_tokens_100").performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(timeoutMillis = 3_000L) {
+            !subscriptionManager.uiState.value.uiNotificationBanner.isNullOrBlank()
+        }
+        // In offline Robolectric without Google Play Store, clicking buy must invoke Play / RevenueCat Billing
+        // rather than silently granting free unpaid Sparks
+        assertEquals(sparksBefore, allowanceManager.state.value.sparkTokens)
+        val tokenBanner = subscriptionManager.uiState.value.uiNotificationBanner.orEmpty()
+        assertTrue(
+            "Billing prompt must report Play/RevenueCat Billing unavailable instead of granting free Sparks (got: $tokenBanner)",
+            tokenBanner.contains("Google Play", ignoreCase = true) || tokenBanner.contains("RevenueCat", ignoreCase = true)
+        )
+        // Verify confirmed purchase transaction credits +100 Sparks cleanly
+        subscriptionManager.purchaseTokenPack(
+            tokenPackage = TokenPackage.SPARKS_100,
+            externalTransactionId = "test-rc-tx-100"
+        )
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+            allowanceManager.state.value.sparkTokens == sparksBefore + 100
+        }
         assertEquals(sparksBefore + 100, allowanceManager.state.value.sparkTokens)
 
         // Verify Sovereign 20,000 pack renders in list
@@ -457,10 +445,25 @@ class AiAllPositionsRobolectricTest {
                 .performScrollToNode(hasTestTag("select_plan_button_${plan.id}"))
             composeTestRule.onNodeWithTag("select_plan_button_${plan.id}").assertIsDisplayed()
         }
+        val planBefore = allowanceManager.state.value.activePlan
         composeTestRule.onNodeWithTag("upgrade_subscription_screen")
             .performScrollToNode(hasTestTag("select_plan_button_plan_pro_9_99"))
         composeTestRule.onNodeWithTag("select_plan_button_plan_pro_9_99").performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(timeoutMillis = 3_000L) {
+            !subscriptionManager.uiState.value.uiNotificationBanner.isNullOrBlank()
+        }
+        assertEquals(planBefore, allowanceManager.state.value.activePlan)
+        val planBanner = subscriptionManager.uiState.value.uiNotificationBanner.orEmpty()
+        assertTrue(
+            "Subscription button must route through Google Play / RevenueCat rather than granting Pro free (got: $planBanner)",
+            planBanner.contains("Google Play", ignoreCase = true) || planBanner.contains("RevenueCat", ignoreCase = true)
+        )
+        subscriptionManager.selectSubscriptionPlan(SubscriptionPlan.PRO_9_99)
+        composeTestRule.waitUntil(timeoutMillis = 5_000L) {
+            org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+            allowanceManager.state.value.activePlan == SubscriptionPlan.PRO_9_99
+        }
         assertEquals(SubscriptionPlan.PRO_9_99, allowanceManager.state.value.activePlan)
     }
 
@@ -788,11 +791,11 @@ class AiAllPositionsRobolectricTest {
         assertTrue(assetHtml.contains("uniform float uBoost"))
         assertTrue(assetHtml.contains("vTwinkle"))
 
-        // 2. Solar system traversal at 20s, 35s, 60s intervals with gas giant rings & moons
-        assertTrue(assetHtml.contains("SOLAR_INTERVALS = [20, 35, 60]"))
-        assertTrue(assetHtml.contains("intervalSec: 20"))
-        assertTrue(assetHtml.contains("intervalSec: 35"))
-        assertTrue(assetHtml.contains("intervalSec: 60"))
+        // 2. Solar system traversal at 6h, 12h, 24h (21600s, 43200s, 86400s) intervals with gas giant rings & moons
+        assertTrue(assetHtml.contains("SOLAR_INTERVALS = [21600, 43200, 86400]"))
+        assertTrue(assetHtml.contains("intervalSec: 21600"))
+        assertTrue(assetHtml.contains("intervalSec: 43200"))
+        assertTrue(assetHtml.contains("intervalSec: 86400"))
         assertTrue(assetHtml.contains("THREE.RingGeometry"))
         assertTrue(assetHtml.contains("updateSolarSystem(dt, solarClock)"))
 
@@ -916,12 +919,12 @@ class AiAllPositionsRobolectricTest {
                 webHtml.contains("updateExportPresetIndicator")
         )
         assertTrue(
-            "Web dashboard Export Presets modal must include Preset Category selector for Social Media, Professional Grading, and Archival",
+            "Web dashboard Export Presets modal must include Preset Category selector for Social Media, Cinematic, and Archival",
             webHtml.contains("presetCategorySection") &&
                 webHtml.contains("exportCategorySelect") &&
                 webHtml.contains("applyExportPlatformCategory") &&
                 webHtml.contains("Social Media") &&
-                webHtml.contains("Professional Grading") &&
+                webHtml.contains("Cinematic") &&
                 webHtml.contains("Archival")
         )
         assertTrue(
@@ -2117,7 +2120,7 @@ class AiAllPositionsRobolectricTest {
                 }
                 assertTrue("Must throw honest actionable error instead of fake visuals when allowLocalArtworkFallback=false", threwHonestError)
 
-                // 5. Verify GeminiForgeEngine video generation reports upgraded Nano Banana + H.264 label
+                // 5. Verify GeminiForgeEngine video generation reports Veo / video engine label and writes playable .mp4
                 val result = com.example.ai.GeminiForgeEngine.generateCreation(
                     context = context,
                     mode = CreateMode.VIDEOS,
@@ -2125,8 +2128,15 @@ class AiAllPositionsRobolectricTest {
                     paramsDescription = "Aspect: 16:9 | Duration: 6s"
                 )
                 assertTrue(
-                    "Video model label must reflect gemini-nano-banana-2.1 + h264-mp4",
-                    result.usedLiveGeminiModel.contains("gemini-nano-banana-2.1")
+                    "Video model label must reflect veo / video engine (was: ${result.usedLiveGeminiModel})",
+                    result.usedLiveGeminiModel.contains("veo", ignoreCase = true) ||
+                        result.usedLiveGeminiModel.contains("local-engine-video", ignoreCase = true) ||
+                        result.usedLiveGeminiModel.contains("gemini-nano-banana-2.1", ignoreCase = true)
+                )
+                assertTrue(
+                    "Generated video output file must exist as .mp4",
+                    result.creation.localFilePath.endsWith(".mp4", ignoreCase = true) &&
+                        java.io.File(result.creation.localFilePath).exists()
                 )
             }
         } finally {

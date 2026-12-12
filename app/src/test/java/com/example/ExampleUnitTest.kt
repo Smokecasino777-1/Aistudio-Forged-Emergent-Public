@@ -608,11 +608,19 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun `electric blue storm theme tokens stay pitch black with crisp blue cyan and crimson accents`() {
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF000000), com.example.ui.theme.CyberBackground)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF2D7BFF), com.example.ui.theme.ElectricBlue)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF38BDF8), com.example.ui.theme.ElectricCyan)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFFF1E3C), com.example.ui.theme.Crimson)
+  fun `matrix lightning glass theme tokens use deep obsidian emerald rain cyan lightning and crimson accents`() {
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF020705), com.example.ui.theme.BgPrimary)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF020705), com.example.ui.theme.CyberBackground)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF00FF66), com.example.ui.theme.EmeraldAccent)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF00FF66), com.example.ui.theme.MatrixGreen)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF3EF0FF), com.example.ui.theme.CyanPrimary)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF3EF0FF), com.example.ui.theme.ElectricBlue)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF3EF0FF), com.example.ui.theme.ElectricCyan)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFFFF4D6D), com.example.ui.theme.ErrorCrimson)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFFFF4D6D), com.example.ui.theme.Crimson)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF9C7DFF), com.example.ui.theme.VioletAccent)
+    assertTrue(com.example.ui.theme.SurfaceGlass.alpha < 0.30f)
+    assertEquals(androidx.compose.ui.graphics.Color(0x881AF288), com.example.ui.theme.OutlineSubtle)
   }
 
   @Test

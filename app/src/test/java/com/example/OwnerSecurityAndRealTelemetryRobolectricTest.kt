@@ -244,7 +244,8 @@ class OwnerSecurityAndRealTelemetryRobolectricTest {
             GeminiForgeEngine.generateCreation(
                 context = context,
                 mode = CreateMode.IMAGES,
-                prompt = "futuristic neon skyline"
+                prompt = "futuristic neon skyline",
+                allowTestHarnessFallback = false
             )
         } catch (e: Exception) {
             failureMessage = e.message
@@ -420,7 +421,7 @@ class OwnerSecurityAndRealTelemetryRobolectricTest {
         // 5. Verify AI Provider slot_image_gen is aligned to image synthesis (not Wan2.2 video)
         val providerConfig = com.example.ai.AiProviderConfigurationService.getInstance(context).state.value
         val imgSlot = providerConfig.customerModels.first { it.slotId == "slot_image_gen" }
-        assertEquals("Images & Avatars", imgSlot.targetFeature)
+        assertEquals("Images & Avatars (Fast 1K)", imgSlot.targetFeature)
         assertTrue(!imgSlot.endpointUrl.contains("Wan2.2", ignoreCase = true))
 
         // 6. Verify Web Studio includes top mode tabs, ForgeWebMediaSynthesizer, volume slider, and waveform bars

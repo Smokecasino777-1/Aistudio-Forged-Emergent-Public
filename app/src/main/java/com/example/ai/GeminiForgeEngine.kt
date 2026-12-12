@@ -338,6 +338,7 @@ object GeminiForgeEngine {
         referenceMediaPath: String = "",
         paramsDescription: String = "",
         cinemaConfig: CinemaCameraConfig = CinemaCameraConfig(),
+        allowTestHarnessFallback: Boolean = isRobolectricRuntime(),
         onStageUpdate: (step: Int, progress: Float, stageText: String) -> Unit = { _, _, _ -> }
     ): GeminiCreationResult {
         if (mode == CreateMode.MODELS_3D) {
@@ -417,7 +418,7 @@ object GeminiForgeEngine {
         if (routingMode != AiRoutingMode.LOCAL_ENGINE &&
             !skipSlowBlueprintPreCall &&
             mode != CreateMode.SPEECH &&
-            !isRobolectricRuntime()
+            !allowTestHarnessFallback
         ) {
             val modeGuidance = when (mode) {
                 CreateMode.IMAGES ->
@@ -561,7 +562,7 @@ object GeminiForgeEngine {
         var generatedNativeBitmap: Bitmap? = null
         if (mode == CreateMode.IMAGES || mode == CreateMode.AVATARS) {
             val safeAspect = if (mode == CreateMode.AVATARS) "1:1" else cinemaConfig.normalizedAspectRatio()
-            if (routingMode != AiRoutingMode.LOCAL_ENGINE && !isRobolectricRuntime()) {
+            if (routingMode != AiRoutingMode.LOCAL_ENGINE && !allowTestHarnessFallback) {
                 onStageUpdate(
                     2,
                     0.55f,
@@ -628,7 +629,7 @@ object GeminiForgeEngine {
                     .find(technicalNotes)?.groupValues?.get(1)?.toIntOrNull() ?: 6
                 val veoDuration = parsedVideoDur.coerceIn(4, 8)
 
-                if (routingMode == AiRoutingMode.LOCAL_ENGINE || isRobolectricRuntime()) {
+                if (routingMode == AiRoutingMode.LOCAL_ENGINE || allowTestHarnessFallback) {
                     val mp4File = VideoSynthesisEngine.synthesizeVideoFile(
                         context = context,
                         title = aiTitle,
@@ -737,7 +738,7 @@ object GeminiForgeEngine {
                 if (isMusicVideoRequested) {
                     val mvAspect = InteractionsVideoClient.normalizeAspectRatio(technicalNotes)
                     val mvPrompt = "$prompt, vibrant cinematic music video performance lighting"
-                    if (routingMode == AiRoutingMode.LOCAL_ENGINE || isRobolectricRuntime()) {
+                    if (routingMode == AiRoutingMode.LOCAL_ENGINE || allowTestHarnessFallback) {
                         val mvFile = VideoSynthesisEngine.synthesizeVideoFile(
                             context = context,
                             title = "Music Video: ${prompt.take(22)}",
