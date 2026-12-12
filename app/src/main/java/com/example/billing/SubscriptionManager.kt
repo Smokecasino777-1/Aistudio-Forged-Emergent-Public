@@ -528,6 +528,10 @@ class SubscriptionManager(
         _uiState.update { it.copy(uiNotificationBanner = null, billingStage = BillingFlowStage.IDLE) }
     }
 
+    fun showNotificationBanner(message: String) {
+        _uiState.update { it.copy(uiNotificationBanner = message) }
+    }
+
     /**
      * Writes the token purchase record and current subscription status to Cloud Firestore
      * when a Firebase user is signed in.

@@ -1038,7 +1038,7 @@ class CustomerAuthManager(private val context: Context) {
         scope.launch {
             try {
                 val acm = CredentialManager.create(hostContext)
-                val result = withTimeoutOrNull(8_000L) {
+                val result = withTimeoutOrNull(120_000L) {
                     acm.getCredential(hostContext, request)
                 }
                 if (result == null) {

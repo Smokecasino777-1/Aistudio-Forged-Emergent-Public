@@ -103,10 +103,10 @@ class RevenueCatPaymentsCatalogTest {
     }
 
     @Test
-    fun buildConfigMatchesVersion39AndPackageId() {
+    fun buildConfigMatchesVersion157AndPackageId() {
         assertEquals("app.emergent.fierceforgeios2c75fc60", BuildConfig.APPLICATION_ID)
-        assertEquals(51, BuildConfig.VERSION_CODE)
-        assertEquals("51.0", BuildConfig.VERSION_NAME)
+        assertEquals(157, BuildConfig.VERSION_CODE)
+        assertEquals("1.0.31", BuildConfig.VERSION_NAME)
         assertNotNull(BuildConfig.REVENUECAT_ANDROID_API_KEY)
     }
 }

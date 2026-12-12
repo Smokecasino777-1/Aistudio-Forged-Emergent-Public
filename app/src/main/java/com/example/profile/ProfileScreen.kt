@@ -741,19 +741,33 @@ fun ProfileScreen(
                                     onClick = {
                                         com.example.audio.ImmersiveAudioManager.playSynthPulse()
                                         if (subscriptionManager != null) {
-                                            val activity = context as? android.app.Activity
-                                            if (activity != null) {
+                                            val activity = context.findProfileActivity()
+                                            if (plan == SubscriptionPlan.FREE) {
+                                                subscriptionManager.cancelPaidSubscription()
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("Switched to Free Starter ($0.00/mo).")
+                                                }
+                                            } else if (activity != null) {
                                                 subscriptionManager.launchSubscriptionPurchase(activity, plan, effectiveCycle)
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(
+                                                        "Initiating ${plan.displayName} activation ($displayPrice)..."
+                                                    )
+                                                }
                                             } else {
-                                                subscriptionManager.selectSubscriptionPlan(plan, effectiveCycle)
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(
+                                                        "Unable to open Google Play Billing from this screen context."
+                                                    )
+                                                }
                                             }
                                         } else {
                                             allowanceManager.selectSubscriptionPlan(plan, effectiveCycle)
-                                        }
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                "Initiating ${plan.displayName} activation ($displayPrice)..."
-                                            )
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    "Initiating ${plan.displayName} activation ($displayPrice)..."
+                                                )
+                                            }
                                         }
                                     },
                                     enabled = !isCurrent,
@@ -1580,17 +1594,22 @@ fun ProfileScreen(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             selectedTokenPackForCheckout = null
                             if (subscriptionManager != null) {
-                                val activity = context as? android.app.Activity
+                                val activity = context.findProfileActivity()
                                 if (activity != null) {
                                     subscriptionManager.launchTokenPackPurchase(activity, pack)
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Initiating Play Store purchase for ${pack.title}...")
+                                    }
                                 } else {
-                                    subscriptionManager.purchaseTokenPack(pack)
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Unable to open Google Play Billing from this screen context.")
+                                    }
                                 }
                             } else {
                                 allowanceManager.purchaseTokenPackage(pack)
-                            }
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Initiating Play Store purchase for ${pack.title}...")
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Initiating Play Store purchase for ${pack.title}...")
+                                }
                             }
                         },
                         colors = ButtonDefaults.elevatedButtonColors(
@@ -1627,4 +1646,10 @@ fun ProfileScreen(
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
+}
+
+private tailrec fun android.content.Context.findProfileActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findProfileActivity()
+    else -> null
 }

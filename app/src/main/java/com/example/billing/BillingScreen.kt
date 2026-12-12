@@ -1,6 +1,8 @@
 package com.example.billing
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,7 +85,7 @@ fun BillingScreen(
     BackHandler { onNavigateBack() }
 
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = remember(context) { context.findBillingActivity() }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -345,7 +347,9 @@ fun BillingScreen(
                                         scope.launch { snackbarHostState.showSnackbar(msg) }
                                     }
                                 } else {
-                                    subscriptionManager.selectSubscriptionPlan(plan, effectiveCycle)
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Unable to launch Google Play Billing from this screen context.")
+                                    }
                                 }
                             },
                             modifier = Modifier.testTag("billing_select_plan_${plan.name}")
@@ -421,7 +425,9 @@ fun BillingScreen(
                                             scope.launch { snackbarHostState.showSnackbar(msg) }
                                         }
                                     } else {
-                                        subscriptionManager.purchaseTokenPack(pack)
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Unable to launch Google Play Billing from this screen context.")
+                                        }
                                     }
                                 }
                                 .testTag("billing_buy_pack_${pack.name}")
@@ -445,4 +451,10 @@ fun BillingScreen(
             Spacer(modifier = Modifier.height(72.dp))
         }
     }
+}
+
+private tailrec fun Context.findBillingActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findBillingActivity()
+    else -> null
 }

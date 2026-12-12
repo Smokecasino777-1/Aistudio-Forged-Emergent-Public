@@ -412,9 +412,7 @@ object GeminiForgeEngine {
             mode == CreateMode.VIDEOS ||
             mode == CreateMode.SPEECH ||
             mode == CreateMode.MUSIC ||
-            mode == CreateMode.MODELS_3D) &&
-            routingMode == AiRoutingMode.AUTO_WATERFALL &&
-            referenceBitmap == null
+            mode == CreateMode.MODELS_3D)
 
         if (routingMode != AiRoutingMode.LOCAL_ENGINE &&
             !skipSlowBlueprintPreCall &&

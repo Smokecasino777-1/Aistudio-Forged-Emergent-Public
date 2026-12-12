@@ -1,6 +1,8 @@
 package com.example.billing
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -54,7 +56,7 @@ fun UpgradeSubscriptionScreen(
     BackHandler { onNavigateBack() }
 
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = remember(context) { context.findUpgradeActivity() }
     val uiState by subscriptionManager.uiState.collectAsState()
     val density = rememberAnimatedDensityDimensions()
 
@@ -402,7 +404,7 @@ fun UpgradeSubscriptionScreen(
                         if (activity != null) {
                             subscriptionManager.launchTokenPackPurchase(activity, pkg)
                         } else {
-                            subscriptionManager.purchaseTokenPack(pkg)
+                            subscriptionManager.showNotificationBanner("Unable to launch Google Play Billing from this screen context.")
                         }
                     }
                 )
@@ -495,7 +497,7 @@ fun UpgradeSubscriptionScreen(
                         } else if (activity != null) {
                             subscriptionManager.launchSubscriptionPurchase(activity, plan, effectiveCycle)
                         } else {
-                            subscriptionManager.selectSubscriptionPlan(plan, effectiveCycle)
+                            subscriptionManager.showNotificationBanner("Unable to launch Google Play Billing from this screen context.")
                         }
                     }
                 )
@@ -735,4 +737,10 @@ private fun SubscriptionPlanCard(
             }
         }
     }
+}
+
+private tailrec fun Context.findUpgradeActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findUpgradeActivity()
+    else -> null
 }
