@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1063644221021",
+    "firebase_url": "https://aiforge-15b38-default-rtdb.firebaseio.com",
+    "project_id": "aiforge-15b38",
+    "storage_bucket": "aiforge-15b38.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1063644221021:android:f983c0f0e0bcecc2a9cbbd",
+        "android_client_info": {
+          "package_name": "app.emergent.fierceforgeios2c75fc60"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1063644221021-h5f8b1i0huh6r0i5sctkqqeq5a15n6v9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.emergent.fierceforgeios2c75fc60",
+            "certificate_hash": "90ce7c59696310c310ece3d2c0057508d3775968"
+          }
+        },
+        {
+          "client_id": "1063644221021-lj8e8h9b9g6p9d8j5o2i6n0j7d8e6f5g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDq6E4Kq4wQ_ak0gP6b1y1Y9Q8j0wZ_2kL"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1063644221021-lj8e8h9b9g6p9d8j5o2i6n0j7d8e6f5g.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
