@@ -7,19 +7,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 enum class AppThemeMode(val label: String, val subtitle: String) {
-    CYBER_DARK("Matrix Glass", "Deep navy obsidian, cyan-emerald glass & atmospheric parallax"),
-    HIGH_CONTRAST("AMOLED Matrix", "Pitch dark background & high-luminance cyan borders"),
+    CYBER_DARK("Matrix Glass", "Matrix digital rain, lightning storm & clear neon-lit glass"),
+    HIGH_CONTRAST("AMOLED Matrix", "Pitch black Matrix background & high-luminance neon edges"),
     DAYLIGHT_SYNTH("Daylight Studio", "Bright crisp slate & electric cyan accents")
 }
 
 private val MatrixDarkColorScheme = darkColorScheme(
     primary = CyanPrimary,
-    onPrimary = Color(0xFF04131D),
-    primaryContainer = Color(0xFF103149),
+    onPrimary = Color(0xFF02140D),
+    primaryContainer = Color(0x660B3527),
     onPrimaryContainer = TextPrimary,
     secondary = EmeraldAccent,
-    onSecondary = Color(0xFF041812),
-    secondaryContainer = Color(0xFF11352A),
+    onSecondary = Color(0xFF02160C),
+    secondaryContainer = Color(0x660A3A20),
     onSecondaryContainer = TextPrimary,
     tertiary = VioletAccent,
     onTertiary = Color.White,
@@ -36,24 +36,24 @@ private val MatrixDarkColorScheme = darkColorScheme(
 )
 
 private val HighContrastColorScheme = darkColorScheme(
-    primary = CyanPrimary,
+    primary = EmeraldAccent,
     onPrimary = Color.Black,
     primaryContainer = SurfaceElevated,
     onPrimaryContainer = TextPrimary,
-    secondary = EmeraldAccent,
+    secondary = CyanPrimary,
     onSecondary = Color.Black,
     secondaryContainer = SurfaceElevated,
     onSecondaryContainer = EmeraldAccent,
     tertiary = VioletAccent,
     onTertiary = Color.White,
-    background = Color(0xFF02070D),
+    background = Color(0xFF010402),
     onBackground = TextPrimary,
     surface = BgPrimary,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceCard,
     onSurfaceVariant = TextSecondary,
     surfaceTint = Color.Transparent,
-    outline = CyanPrimary,
+    outline = EmeraldAccent,
     error = ErrorCrimson,
     onError = Color.White
 )

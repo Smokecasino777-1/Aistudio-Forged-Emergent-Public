@@ -67,10 +67,11 @@ fun AiForgeTopBar(
     val densityState = LocalDensityState.current
     val isSpacious = densityState.mode == UiDensityMode.EXPANDED
     val isLightTheme = currentThemeMode == AppThemeMode.DAYLIGHT_SYNTH
-    val topBarSurfaceColor = if (isLightTheme) Color(0xFFF1F5F9).copy(alpha = 0.95f) else BgSecondary.copy(alpha = 0.94f)
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
+    val topBarSurfaceColor = if (isLightTheme) Color(0xFFF1F5F9).copy(alpha = 0.95f) else BgSecondary.copy(alpha = 0.54f)
     val topBarTitleColor = if (isLightTheme) Color(0xFF0F172A) else TextPrimary
     val topBarTaglineColor = if (isLightTheme) Color(0xFF0369A1) else TextSecondary
-    val pillBgColor = if (isLightTheme) Color(0xFFE2E8F0) else SurfaceCard
+    val pillBgColor = if (isLightTheme) Color(0xFFE2E8F0) else Color(0x52041810)
     val hairlineColor = if (isLightTheme) Color(0xFFCBD5E1) else OutlineSubtle
     val isMasterAdmin = customerUser.isLoggedIn &&
         customerUser.isAdmin &&
@@ -147,6 +148,11 @@ fun AiForgeTopBar(
                         Column(verticalArrangement = Arrangement.Center) {
                             Text(
                                 text = "AiForge",
+                                style = if (isLightTheme) {
+                                    androidx.compose.ui.text.TextStyle.Default
+                                } else {
+                                    backlitTitleStyle(glowColor = EmeraldAccent, blurRadius = 12f)
+                                },
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = topBarTitleColor,
@@ -592,6 +598,17 @@ fun AiForgeTopBar(
                 }
             }
         }
-        HorizontalDivider(color = hairlineColor, thickness = 1.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(
+                    if (isLightTheme) {
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(hairlineColor, hairlineColor))
+                    } else {
+                        aiPulse.edgeBrush(EmeraldAccent, CyanPrimary)
+                    }
+                )
+        )
     }
 }

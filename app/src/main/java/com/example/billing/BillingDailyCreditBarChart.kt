@@ -38,10 +38,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.CyberBackground
 import com.example.ui.theme.CyberBorder
 import com.example.ui.theme.CyberSurface
 import com.example.ui.theme.CyberSurfaceVariant
+import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.NeonAmber
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.NeonLime
@@ -49,6 +51,9 @@ import com.example.ui.theme.NeonViolet
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.backlitTitleStyle
+import com.example.ui.theme.neonEdgeBloom
+import com.example.ui.theme.rememberAiEdgePulse
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottomAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStartAxis
@@ -85,13 +90,22 @@ fun BillingDailyCreditBarChart(
         }
     }
 
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .neonEdgeBloom(
+                cornerRadius = 16.dp,
+                primaryAccent = EmeraldAccent,
+                secondaryAccent = NeonViolet,
+                intensity = 0.82f + 0.30f * aiPulse.stormFlashIntensity,
+                isPulsing = aiPulse.isActive
+            )
             .testTag("billing_vico_credit_bar_chart_card"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface.copy(alpha = 0.92f)),
-        border = BorderStroke(1.5.dp, NeonViolet.copy(alpha = 0.75f))
+        colors = CardDefaults.cardColors(containerColor = Color(0x4004140D)),
+        border = BorderStroke(1.4.dp, aiPulse.edgeBrush(EmeraldAccent, NeonViolet))
     ) {
         Column(
             modifier = Modifier
@@ -231,8 +245,8 @@ fun BillingDailyCreditBarChart(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CyberBackground.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
-                    .border(1.dp, CyberBorder.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                    .background(Color(0x52020B07), RoundedCornerShape(12.dp))
+                    .border(1.dp, CyberBorder.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
                     .padding(10.dp)
                     .testTag("billing_vico_credit_bar_chart_host")
             ) {

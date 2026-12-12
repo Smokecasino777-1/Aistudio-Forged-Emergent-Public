@@ -3798,9 +3798,9 @@ private fun ImageAndAvatarLoadingSpinnerOverlayCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("image_avatar_loading_spinner_overlay"),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF070D19).copy(alpha = 0.96f)),
+        colors = CardDefaults.cardColors(containerColor = Color(0x6603120B)),
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(2.dp, accentColor.copy(alpha = 0.9f))
+        border = BorderStroke(2.dp, accentColor.copy(alpha = 0.92f))
     ) {
         Column(
             modifier = Modifier
@@ -3809,7 +3809,7 @@ private fun ImageAndAvatarLoadingSpinnerOverlayCard(
                     Brush.verticalGradient(
                         listOf(
                             accentColor.copy(alpha = 0.16f),
-                            Color(0xFF070D19),
+                            Color(0x52020B07),
                             NeonMagenta.copy(alpha = 0.10f)
                         )
                     )

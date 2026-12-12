@@ -55,6 +55,7 @@ import com.example.ui.components.DashboardMetricCard
 import com.example.ui.components.MatrixGlassCard
 import com.example.ui.components.NeonPrimaryButton
 import com.example.ui.components.QuickActionCard
+import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.CyanPrimary
 import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.OutlineSubtle
@@ -64,6 +65,7 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VioletAccent
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.backlitTitleStyle
 
 @Composable
 fun HomeScreen(
@@ -129,7 +131,11 @@ fun HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = "Welcome to AiForge",
-                style = MaterialTheme.typography.headlineMedium,
+                style = backlitTitleStyle(
+                    glowColor = EmeraldAccent,
+                    blurRadius = 14f,
+                    base = MaterialTheme.typography.headlineMedium
+                ),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -137,7 +143,11 @@ fun HomeScreen(
                 ?: "Creator"
             Text(
                 text = "$greetingName • ${allowanceState.activePlan.displayName}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = backlitTitleStyle(
+                    glowColor = CyanPrimary,
+                    blurRadius = 8f,
+                    base = MaterialTheme.typography.bodyMedium
+                ),
                 color = TextSecondary
             )
         }
@@ -181,7 +191,11 @@ fun HomeScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = "Quick actions",
-                style = MaterialTheme.typography.titleMedium,
+                style = backlitTitleStyle(
+                    glowColor = EmeraldAccent,
+                    blurRadius = 12f,
+                    base = MaterialTheme.typography.titleMedium
+                ),
                 color = TextPrimary
             )
 
@@ -255,7 +269,11 @@ fun HomeScreen(
             ) {
                 Text(
                     text = "Recent Projects",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = backlitTitleStyle(
+                        glowColor = CyanPrimary,
+                        blurRadius = 12f,
+                        base = MaterialTheme.typography.titleMedium
+                    ),
                     color = TextPrimary
                 )
                 TextButton(
@@ -352,15 +370,15 @@ private fun RecentProjectCard(
         modifier = Modifier
             .width(216.dp)
             .testTag("home_recent_project_${creation.id}"),
-        accent = OutlineSubtle,
+        accent = typeAccent,
         contentPadding = PaddingValues(14.dp),
         onClick = onClick
     ) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(typeAccent.copy(alpha = 0.16f))
-                .border(0.8.dp, typeAccent.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                .background(typeAccent.copy(alpha = 0.18f))
+                .border(0.9.dp, typeAccent.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 8.dp, vertical = 3.dp)
         ) {
             Text(
@@ -373,7 +391,7 @@ private fun RecentProjectCard(
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = creation.title.ifBlank { "Untitled Project" },
-            style = MaterialTheme.typography.titleSmall,
+            style = backlitTitleStyle(glowColor = typeAccent, blurRadius = 10f, base = MaterialTheme.typography.titleSmall),
             color = TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -382,13 +400,14 @@ private fun RecentProjectCard(
         Text(
             text = creation.prompt.ifBlank { "Saved on device" },
             style = MaterialTheme.typography.bodySmall,
-            color = TextMuted,
+            color = TextSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .background(SurfaceCard.copy(alpha = 0.45f))
+                .background(Color(0x3D03120B))
+                .border(0.6.dp, OutlineSubtle.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
                 .padding(8.dp)
         )
     }

@@ -36,14 +36,18 @@ data class RainLayer(
 )
 
 val DefaultMatrixLayers = listOf(
-    RainLayer(22f, 6f, 100, 10, 0.18f),     // far: extremely slow & sparse
-    RainLayer(36f, 12f, 140, 12, 0.15f),    // mid: gentle drift
-    RainLayer(52f, 18f, 180, 14, 0.12f)     // near: sparse calm cascade
+    RainLayer(22f, 24f, 155, 13, 0.85f),   // far: dense Matrix code cascade
+    RainLayer(36f, 44f, 195, 15, 0.70f),   // mid: luminous parallax streams
+    RainLayer(50f, 68f, 235, 16, 0.42f)    // near: bright foreground Matrix glyphs
 )
 
 private const val MATRIX_GLYPHS = "0123456789ABCDEF<>/\\|{}アイウエオカキクケコ"
 private val MATRIX_GLYPH_CHARS: CharArray = MATRIX_GLYPHS.toCharArray()
 const val COLOR_MATRIX_GREEN = 0xFF00FF66.toInt()
+private const val COLOR_PHOSPHOR_GREEN = 0xFF18FF85.toInt()
+private const val COLOR_EMERALD_MATRIX = 0xFF00E676.toInt()
+private const val COLOR_DEEP_MATRIX_GREEN = 0xFF00C853.toInt()
+private const val COLOR_BIO_MINT = 0xFF2EFFA3.toInt()
 private const val COLOR_CRIMSON = 0xFFFF1E3C.toInt()
 const val COLOR_ELECTRIC_BLUE = 0xFF2D7BFF.toInt()
 private const val COLOR_DEEP_AZURE = 0xFF1E5EFF.toInt()
@@ -100,20 +104,20 @@ private class RainStream(
 )
 
 /**
- * Shared 3-layer parallax electric rain + realistic fractal stepped-leader lightning engine
+ * Shared 3-layer parallax Matrix digital rain + realistic fractal stepped-leader lightning engine
  * used by both the in-app [MatrixRain] composable and [AiForgeWallpaperService].
  */
 class MatrixRainEngine(private val layers: List<RainLayer> = DefaultMatrixLayers) {
     private val rnd = Random(7)
-    // Dialed-back green palette: Electric Blue / Ice Cyan dominant + Crimson + selective Matrix Green accents
+    // Lush Matrix green digital rain palette with electric cyan/blue storm accents
     private val palette = intArrayOf(
-        COLOR_ELECTRIC_BLUE,
-        COLOR_ELECTRIC_BLUE,
-        COLOR_DEEP_AZURE,
+        COLOR_PHOSPHOR_GREEN,
+        COLOR_EMERALD_MATRIX,
+        COLOR_EMERALD_MATRIX,
+        COLOR_DEEP_MATRIX_GREEN,
+        COLOR_BIO_MINT,
         COLOR_ICE_CYAN,
-        COLOR_ICE_CYAN,
-        COLOR_CRIMSON,
-        COLOR_CRIMSON,
+        COLOR_ELECTRIC_BLUE,
         COLOR_MATRIX_GREEN
     )
     private var w = 0
@@ -136,7 +140,7 @@ class MatrixRainEngine(private val layers: List<RainLayer> = DefaultMatrixLayers
 
     // Alternating Green -> Blue lightning state cycling through 5-9s, 2-8s, 6-10s, and 3-8s windows
     // Phase 1 (0..0.34s): slow-to-fast stepped leader crawl; Phase 2 (0.34..0.96s): sharp initial flash + rapid flicker fade-out
-    private var nextStrikeDelaySec = 2.0f
+    private var nextStrikeDelaySec = 0.65f
     private var nextStrikeIsBlue = false
     private var activeBoltSegments: List<LightningSegment> = emptyList()
     private var activeSparks: List<LightningSpark> = emptyList()

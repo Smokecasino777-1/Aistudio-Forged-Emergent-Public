@@ -196,7 +196,7 @@ fun ExpandableCyberCard(
                 shape = cardShape
             ),
         shape = cardShape,
-        color = Color(0xC2080E1C),
+        color = Color(0x4203120B),
         shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -627,7 +627,7 @@ fun AnimatedGlowingCard(
                     shape = RoundedCornerShape(16.dp)
                 ),
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF060B16).copy(alpha = if (pointerHovered) 0.54f else 0.42f),
+            color = Color(0xFF03110A).copy(alpha = if (pointerHovered) 0.38f else 0.26f),
             shadowElevation = 0.dp
         ) {
             content()
@@ -696,7 +696,7 @@ fun AnimatedHolographicHudBanner(
                 shape = RoundedCornerShape(14.dp)
             ),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF060B16).copy(alpha = 0.44f)
+        color = Color(0xFF03110A).copy(alpha = 0.28f)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -801,7 +801,7 @@ fun WorkflowPipelineStepperBar(
             )
             .testTag("workflow_pipeline_stepper_bar"),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF040812).copy(alpha = 0.84f)
+        color = Color(0xFF03100A).copy(alpha = 0.48f)
     ) {
         Row(
             modifier = Modifier

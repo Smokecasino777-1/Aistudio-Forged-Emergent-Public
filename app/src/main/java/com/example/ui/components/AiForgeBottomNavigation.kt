@@ -90,14 +90,20 @@ fun AiForgeBottomNavigation(
     onDestinationSelected: (AppNavDestination) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = BgSecondary.copy(alpha = 0.96f),
+        color = BgSecondary.copy(alpha = 0.56f),
         tonalElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(color = OutlineSubtle, thickness = 1.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.5.dp)
+                    .background(aiPulse.edgeBrush(EmeraldAccent, CyanPrimary))
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -115,13 +121,23 @@ fun AiForgeBottomNavigation(
                             .weight(1f)
                             .fillMaxHeight()
                             .padding(horizontal = 2.dp, vertical = 5.dp)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.neonEdgeBloom(
+                                        cornerRadius = 14.dp,
+                                        primaryAccent = item.accentColor,
+                                        secondaryAccent = EmeraldAccent,
+                                        intensity = 0.85f
+                                    )
+                                } else Modifier
+                            )
                             .clip(RoundedCornerShape(14.dp))
                             .background(
-                                if (isSelected) item.accentColor.copy(alpha = 0.14f) else Color.Transparent
+                                if (isSelected) item.accentColor.copy(alpha = 0.16f) else Color.Transparent
                             )
                             .border(
-                                width = if (isSelected) 1.dp else 0.dp,
-                                color = if (isSelected) item.accentColor.copy(alpha = 0.48f) else Color.Transparent,
+                                width = if (isSelected) 1.2.dp else 0.dp,
+                                color = if (isSelected) item.accentColor.copy(alpha = 0.78f) else Color.Transparent,
                                 shape = RoundedCornerShape(14.dp)
                             )
                             .semantics { selected = isSelected }
@@ -164,15 +180,26 @@ fun AiForgeNavigationRail(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
 
     Surface(
         modifier = modifier
             .fillMaxHeight()
             .width(86.dp)
-            .border(1.dp, OutlineSubtle, RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp))
+            .neonEdgeBloom(
+                cornerRadius = 18.dp,
+                primaryAccent = EmeraldAccent,
+                secondaryAccent = CyanPrimary,
+                intensity = 0.80f
+            )
+            .border(
+                1.4.dp,
+                aiPulse.edgeBrush(EmeraldAccent, CyanPrimary),
+                RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp)
+            )
             .testTag("aiforge_adaptive_navigation_rail"),
         shape = RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp),
-        color = BgSecondary.copy(alpha = 0.96f),
+        color = BgSecondary.copy(alpha = 0.56f),
         tonalElevation = 0.dp
     ) {
         Column(
@@ -193,11 +220,11 @@ fun AiForgeNavigationRail(
                         .heightIn(min = 56.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(
-                            if (isSelected) item.accentColor.copy(alpha = 0.16f) else Color.Transparent
+                            if (isSelected) item.accentColor.copy(alpha = 0.18f) else Color.Transparent
                         )
                         .border(
-                            width = if (isSelected) 1.dp else 0.dp,
-                            color = if (isSelected) item.accentColor.copy(alpha = 0.55f) else Color.Transparent,
+                            width = if (isSelected) 1.2.dp else 0.dp,
+                            color = if (isSelected) item.accentColor.copy(alpha = 0.78f) else Color.Transparent,
                             shape = RoundedCornerShape(14.dp)
                         )
                         .semantics { selected = isSelected }

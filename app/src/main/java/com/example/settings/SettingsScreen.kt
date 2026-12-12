@@ -84,6 +84,7 @@ import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.UiDensityMode
+import com.example.ui.theme.backlitTitleStyle
 import com.example.wallpaper.setMatrixLiveWallpaper
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -153,7 +154,11 @@ fun SettingsScreen(
                 Column {
                     Text(
                         text = "Settings",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = backlitTitleStyle(
+                            glowColor = EmeraldAccent,
+                            blurRadius = 14f,
+                            base = MaterialTheme.typography.titleLarge
+                        ),
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
@@ -237,7 +242,7 @@ fun SettingsScreen(
             MatrixGlassCard {
                 Text(
                     text = "Workspace & Appearance",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = backlitTitleStyle(glowColor = EmeraldAccent, blurRadius = 12f, base = MaterialTheme.typography.titleMedium),
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -349,7 +354,7 @@ fun SettingsScreen(
             MatrixGlassCard {
                 Text(
                     text = "Billing & Legal",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = backlitTitleStyle(glowColor = CyanPrimary, blurRadius = 12f, base = MaterialTheme.typography.titleMedium),
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(8.dp))

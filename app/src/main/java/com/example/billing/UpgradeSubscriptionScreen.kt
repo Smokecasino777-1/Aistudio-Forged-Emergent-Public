@@ -69,12 +69,13 @@ fun UpgradeSubscriptionScreen(
         SubscriptionPlan.entries.toList()
     }
 
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.82f)
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding()
             .imePadding()
-            .background(CyberBackground.copy(alpha = 0.88f))
             .padding(horizontal = 16.dp)
             .testTag("upgrade_subscription_screen"),
         contentPadding = PaddingValues(top = 16.dp, bottom = 116.dp),
@@ -94,8 +95,8 @@ fun UpgradeSubscriptionScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(CyberSurfaceHighlight)
-                        .border(1.dp, CyberBorder, RoundedCornerShape(10.dp))
+                        .background(Color(0x4504160E))
+                        .border(1.2.dp, aiPulse.edgeBrush(EmeraldAccent, NeonCyan), RoundedCornerShape(10.dp))
                         .testTag("upgrade_back_button")
                 ) {
                     Icon(
@@ -120,6 +121,7 @@ fun UpgradeSubscriptionScreen(
                     Column {
                         Text(
                             text = "AIFORGE UPGRADE HUB",
+                            style = backlitTitleStyle(glowColor = EmeraldAccent, blurRadius = 14f),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Black,
                             color = TextPrimary,
@@ -142,8 +144,8 @@ fun UpgradeSubscriptionScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(CyberSurfaceHighlight)
-                        .border(1.dp, CyberBorder, RoundedCornerShape(10.dp))
+                        .background(Color(0x4504160E))
+                        .border(1.2.dp, aiPulse.edgeBrush(NeonAmber, EmeraldAccent), RoundedCornerShape(10.dp))
                         .testTag("upgrade_history_button")
                 ) {
                     Icon(
@@ -160,12 +162,19 @@ fun UpgradeSubscriptionScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .neonEdgeBloom(
+                        cornerRadius = 16.dp,
+                        primaryAccent = EmeraldAccent,
+                        secondaryAccent = NeonCyan,
+                        intensity = 0.88f + 0.35f * aiPulse.stormFlashIntensity,
+                        isPulsing = aiPulse.isActive
+                    )
                     .testTag("upgrade_status_summary_card"),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CyberSurface.copy(alpha = 0.92f)),
+                colors = CardDefaults.cardColors(containerColor = Color(0x4204150D)),
                 border = BorderStroke(
-                    1.5.dp,
-                    SolidEdgeGlow.copy(alpha = 0.90f)
+                    1.4.dp,
+                    aiPulse.edgeBrush(EmeraldAccent, NeonCyan)
                 )
             ) {
                 Column(
@@ -316,9 +325,10 @@ fun UpgradeSubscriptionScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .neonEdgeBloom(cornerRadius = 14.dp, primaryAccent = EmeraldAccent, secondaryAccent = NeonCyan, intensity = 0.72f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(CyberSurfaceHighlight)
-                    .border(1.dp, CyberBorder, RoundedCornerShape(14.dp))
+                    .background(Color(0x4204150D))
+                    .border(1.2.dp, aiPulse.edgeBrush(EmeraldAccent, NeonCyan), RoundedCornerShape(14.dp))
                     .padding(4.dp)
                     .testTag("upgrade_segment_toggle")
             ) {
@@ -426,8 +436,8 @@ fun UpgradeSubscriptionScreen(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(CyberSurfaceHighlight)
-                                .border(1.dp, CyberBorder, RoundedCornerShape(10.dp))
+                                .background(Color(0x4204150D))
+                                .border(1.2.dp, aiPulse.edgeBrush(EmeraldAccent, NeonCyan), RoundedCornerShape(10.dp))
                                 .padding(2.dp)
                         ) {
                             Box(
@@ -501,13 +511,21 @@ private fun TokenPackageCard(
     isProcessing: Boolean,
     onBuyClick: () -> Unit
 ) {
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .neonEdgeBloom(
+                cornerRadius = 14.dp,
+                primaryAccent = EmeraldAccent,
+                secondaryAccent = NeonAmber,
+                intensity = 0.78f + 0.30f * aiPulse.stormFlashIntensity,
+                isPulsing = aiPulse.isActive
+            )
             .testTag("token_package_card_${pkg.id}"),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface.copy(alpha = 0.90f)),
-        border = BorderStroke(1.dp, CyberBorder.copy(alpha = 0.7f))
+        colors = CardDefaults.cardColors(containerColor = Color(0x4004140D)),
+        border = BorderStroke(1.25.dp, aiPulse.edgeBrush(EmeraldAccent, NeonAmber))
     ) {
         Row(
             modifier = Modifier
@@ -520,6 +538,7 @@ private fun TokenPackageCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = pkg.title,
+                        style = backlitTitleStyle(glowColor = EmeraldAccent, blurRadius = 10f),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -595,20 +614,29 @@ private fun SubscriptionPlanCard(
     isProcessing: Boolean,
     onSelect: () -> Unit
 ) {
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.82f)
     val borderColor = when {
         isActive -> NeonCyan
         plan == SubscriptionPlan.ENTERPRISE_199_99 -> NeonMagenta
         plan == SubscriptionPlan.CREATOR_PRO_49_99 -> NeonAmber
-        else -> CyberBorder
+        else -> EmeraldAccent
     }
+    val secondaryColor = if (borderColor == EmeraldAccent) NeonCyan else EmeraldAccent
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .neonEdgeBloom(
+                cornerRadius = 16.dp,
+                primaryAccent = borderColor,
+                secondaryAccent = secondaryColor,
+                intensity = (if (isActive) 1.05f else 0.80f) + 0.32f * aiPulse.stormFlashIntensity,
+                isPulsing = isActive || aiPulse.isActive
+            )
             .testTag("subscription_plan_card_${plan.id}"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface.copy(alpha = 0.90f)),
-        border = BorderStroke(if (isActive) 2.dp else 1.dp, borderColor)
+        colors = CardDefaults.cardColors(containerColor = Color(0x4204150D)),
+        border = BorderStroke(if (isActive) 2.dp else 1.3.dp, aiPulse.edgeBrush(borderColor, secondaryColor))
     ) {
         Column(
             modifier = Modifier
@@ -623,6 +651,7 @@ private fun SubscriptionPlanCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = plan.displayName,
+                        style = backlitTitleStyle(glowColor = borderColor, blurRadius = 12f),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Black,
                         color = TextPrimary

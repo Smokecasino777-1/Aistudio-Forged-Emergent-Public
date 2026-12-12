@@ -144,9 +144,9 @@ fun PrismHoverContainer(
 @Composable
 fun EdgeGlowCard(
     modifier: Modifier = Modifier,
-    glowColor: Color = ElectricBlue,
-    secondaryGlowColor: Color = Crimson,
-    backgroundAlpha: Float = 0.08f,
+    glowColor: Color = EmeraldAccent,
+    secondaryGlowColor: Color = CyanPrimary,
+    backgroundAlpha: Float = 0.24f,
     cornerRadius: Dp = 18.dp,
     hoverTitle: String? = null,
     onClick: (() -> Unit)? = null,
@@ -233,8 +233,8 @@ fun EdgeGlowCard(
                     } else Modifier
                 ),
             shape = shape,
-            color = Color(0xFF060B16).copy(
-                alpha = if (activeHover) 0.56f else backgroundAlpha.coerceIn(0.32f, 0.50f)
+            color = Color(0xFF031009).copy(
+                alpha = if (activeHover) 0.40f else backgroundAlpha.coerceIn(0.20f, 0.34f)
             ),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
@@ -300,9 +300,9 @@ fun HoverableCyberTab(
 
     val bgColor by animateColorAsState(
         targetValue = when {
-            selected -> Color(0xFF0A1632).copy(alpha = 0.58f)
-            activeHover -> Color(0xFF081226).copy(alpha = 0.50f)
-            else -> Color(0xFF050A14).copy(alpha = 0.38f)
+            selected -> Color(0xFF062016).copy(alpha = 0.42f)
+            activeHover -> Color(0xFF041710).copy(alpha = 0.36f)
+            else -> Color(0xFF030F0A).copy(alpha = 0.24f)
         },
         label = "tab_bg"
     )

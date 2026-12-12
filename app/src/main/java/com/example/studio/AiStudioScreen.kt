@@ -409,7 +409,7 @@ fun AiStudioScreen(
                             .testTag("template_${template.id}"),
                         glowColor = template.accentColor,
                         secondaryGlowColor = NeonCyan,
-                        backgroundAlpha = 0.52f,
+                        backgroundAlpha = 0.26f,
                         onClick = {
                             if (template.mode == CreateMode.VIDEOS) {
                                 videoPrompt = template.prompt
@@ -430,8 +430,8 @@ fun AiStudioScreen(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(CyberBackground.copy(alpha = 0.8f))
-                                    .border(1.dp, template.accentColor.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
+                                    .background(Color(0x4D020D08))
+                                    .border(1.dp, template.accentColor.copy(alpha = 0.55f), RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 TemplateLivePreview(accentColor = template.accentColor)

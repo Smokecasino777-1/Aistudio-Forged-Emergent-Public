@@ -68,6 +68,9 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VioletAccent
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.backlitTitleStyle
+import com.example.ui.theme.neonEdgeBloom
+import com.example.ui.theme.rememberAiEdgePulse
 import kotlinx.coroutines.launch
 
 @Composable
@@ -131,7 +134,11 @@ fun BillingScreen(
                     Column {
                         Text(
                             text = "Billing & Plans",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = backlitTitleStyle(
+                                glowColor = EmeraldAccent,
+                                blurRadius = 14f,
+                                base = MaterialTheme.typography.titleLarge
+                            ),
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
@@ -204,13 +211,15 @@ fun BillingScreen(
                 )
             }
 
+            val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
             // Monthly / Yearly Selector
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .neonEdgeBloom(cornerRadius = 14.dp, primaryAccent = EmeraldAccent, secondaryAccent = CyanPrimary, intensity = 0.72f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(BgSecondary.copy(alpha = 0.9f))
-                    .border(1.dp, OutlineSubtle, RoundedCornerShape(14.dp))
+                    .background(Color(0x4204150D))
+                    .border(1.2.dp, aiPulse.edgeBrush(EmeraldAccent, CyanPrimary), RoundedCornerShape(14.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -218,8 +227,8 @@ fun BillingScreen(
                     val isSelected = selectedCycle == cycle
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) CyanPrimary.copy(alpha = 0.22f) else Color.Transparent,
-                        border = if (isSelected) BorderStroke(1.dp, CyanPrimary.copy(alpha = 0.7f)) else null,
+                        color = if (isSelected) EmeraldAccent.copy(alpha = 0.22f) else Color.Transparent,
+                        border = if (isSelected) BorderStroke(1.2.dp, EmeraldAccent.copy(alpha = 0.85f)) else null,
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
@@ -236,7 +245,7 @@ fun BillingScreen(
                             Text(
                                 text = if (cycle == BillingCycle.YEARLY) "Yearly (-20%)" else "Monthly",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (isSelected) CyanPrimary else TextSecondary,
+                                color = if (isSelected) EmeraldAccent else TextSecondary,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -247,7 +256,11 @@ fun BillingScreen(
             // Subscription Plans
             Text(
                 text = "Subscription Plans",
-                style = MaterialTheme.typography.titleMedium,
+                style = backlitTitleStyle(
+                    glowColor = CyanPrimary,
+                    blurRadius = 12f,
+                    base = MaterialTheme.typography.titleMedium
+                ),
                 color = TextPrimary
             )
 
@@ -350,7 +363,11 @@ fun BillingScreen(
             // Spark Token Packs
             Text(
                 text = "Pay-As-You-Go Spark Packs",
-                style = MaterialTheme.typography.titleMedium,
+                style = backlitTitleStyle(
+                    glowColor = EmeraldAccent,
+                    blurRadius = 12f,
+                    base = MaterialTheme.typography.titleMedium
+                ),
                 color = TextPrimary
             )
 

@@ -79,6 +79,8 @@ import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.backlitTitleStyle
+import com.example.ui.theme.neonEdgeBloom
 import kotlinx.coroutines.launch
 
 @Composable
@@ -182,21 +184,29 @@ fun AuthGateScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = backlitTitleStyle(
+                            glowColor = EmeraldAccent,
+                            blurRadius = 16f,
+                            base = MaterialTheme.typography.headlineMedium
+                        ),
                         fontWeight = FontWeight.ExtraBold,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Sign in to unlock your creative studio, cloud sync, and projects.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = backlitTitleStyle(
+                            glowColor = CyanPrimary,
+                            blurRadius = 8f,
+                            base = MaterialTheme.typography.bodyMedium
+                        ),
                         color = TextSecondary,
                         textAlign = TextAlign.Center
                     )
                 }
 
                 MatrixGlassCard(
-                    accent = CyanPrimary.copy(alpha = 0.55f),
+                    accent = EmeraldAccent,
                     contentPadding = PaddingValues(20.dp)
                 ) {
                     // Sign In / Create Account Mode Selector
@@ -204,8 +214,8 @@ fun AuthGateScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(BgSecondary.copy(alpha = 0.9f))
-                            .border(1.dp, OutlineSubtle, RoundedCornerShape(14.dp))
+                            .background(Color(0x4204150D))
+                            .border(1.1.dp, OutlineSubtle, RoundedCornerShape(14.dp))
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -259,13 +269,13 @@ fun AuthGateScreen(
                         ),
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyanPrimary,
+                            focusedBorderColor = EmeraldAccent,
                             unfocusedBorderColor = OutlineSubtle,
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,
-                            focusedContainerColor = SurfaceCard.copy(alpha = 0.65f),
-                            unfocusedContainerColor = SurfaceCard.copy(alpha = 0.45f),
-                            focusedLabelColor = CyanPrimary,
+                            focusedContainerColor = Color(0x4D04170E),
+                            unfocusedContainerColor = Color(0x3803110A),
+                            focusedLabelColor = EmeraldAccent,
                             unfocusedLabelColor = TextSecondary
                         ),
                         modifier = Modifier
@@ -307,13 +317,13 @@ fun AuthGateScreen(
                         keyboardActions = KeyboardActions(onDone = { submitEmailAuth() }),
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyanPrimary,
+                            focusedBorderColor = EmeraldAccent,
                             unfocusedBorderColor = OutlineSubtle,
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,
-                            focusedContainerColor = SurfaceCard.copy(alpha = 0.65f),
-                            unfocusedContainerColor = SurfaceCard.copy(alpha = 0.45f),
-                            focusedLabelColor = CyanPrimary,
+                            focusedContainerColor = Color(0x4D04170E),
+                            unfocusedContainerColor = Color(0x3803110A),
+                            focusedLabelColor = EmeraldAccent,
                             unfocusedLabelColor = TextSecondary
                         ),
                         modifier = Modifier

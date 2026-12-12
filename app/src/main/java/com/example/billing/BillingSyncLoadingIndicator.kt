@@ -38,10 +38,13 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CyberBackground
 import com.example.ui.theme.CyberBorder
 import com.example.ui.theme.CyberSurface
+import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.NeonMagenta
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.neonEdgeBloom
+import com.example.ui.theme.rememberAiEdgePulse
 
 @Composable
 fun BillingSyncLoadingIndicator(
@@ -68,11 +71,14 @@ fun BillingSyncLoadingIndicator(
         label = "pulse"
     )
 
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, NeonCyan.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface),
+            .neonEdgeBloom(cornerRadius = 12.dp, primaryAccent = EmeraldAccent, secondaryAccent = NeonCyan, intensity = 0.78f)
+            .border(1.2.dp, aiPulse.edgeBrush(EmeraldAccent, NeonCyan), RoundedCornerShape(12.dp)),
+        colors = CardDefaults.cardColors(containerColor = Color(0x4004140D)),
         shape = RoundedCornerShape(12.dp)
     ) {
         Row(

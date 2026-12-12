@@ -58,6 +58,7 @@ import com.example.ui.theme.CyberBorder
 import com.example.ui.theme.CyberSurface
 import com.example.ui.theme.CyberSurfaceHighlight
 import com.example.ui.theme.CyberSurfaceVariant
+import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.NeonAmber
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.NeonLime
@@ -66,6 +67,9 @@ import com.example.ui.theme.NeonRed
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.backlitTitleStyle
+import com.example.ui.theme.neonEdgeBloom
+import com.example.ui.theme.rememberAiEdgePulse
 
 /**
  * Reusable Forge Credits Display Component.
@@ -94,20 +98,34 @@ fun ForgeCreditsDisplayComponent(
         label = "pulse_glow_alpha"
     )
 
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.82f)
+    val cardAccent = when {
+        allowanceState.isUnlimitedAdmin -> NeonMagenta
+        isLowBalance -> NeonRed
+        else -> EmeraldAccent
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .neonEdgeBloom(
+                cornerRadius = 16.dp,
+                primaryAccent = cardAccent,
+                secondaryAccent = NeonCyan,
+                intensity = 0.85f + 0.30f * aiPulse.stormFlashIntensity,
+                isPulsing = aiPulse.isActive || isLowBalance
+            )
             .testTag("forge_credits_display_component"),
         colors = CardDefaults.cardColors(
-            containerColor = if (isLowBalance) CyberSurface.copy(alpha = 0.95f) else CyberSurface
+            containerColor = Color(0x4204150D)
         ),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
-            1.2.dp,
+            1.4.dp,
             when {
-                allowanceState.isUnlimitedAdmin -> NeonMagenta
-                isLowBalance -> NeonRed.copy(alpha = pulseGlowAlpha)
-                else -> NeonCyan.copy(alpha = 0.6f)
+                allowanceState.isUnlimitedAdmin -> aiPulse.edgeBrush(NeonMagenta, NeonCyan)
+                isLowBalance -> aiPulse.edgeBrush(NeonRed.copy(alpha = pulseGlowAlpha), NeonAmber)
+                else -> aiPulse.edgeBrush(EmeraldAccent, NeonCyan)
             }
         )
     ) {

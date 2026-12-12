@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -57,17 +58,20 @@ import com.example.ui.theme.BgPrimary
 import com.example.ui.theme.BgSecondary
 import com.example.ui.theme.CyanPrimary
 import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.IceWhite
 import com.example.ui.theme.OutlineSubtle
 import com.example.ui.theme.ProvideSharedAiEdgePulse
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceGlass
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.backlitTitleStyle
+import com.example.ui.theme.neonEdgeBloom
 import com.example.ui.theme.rememberAiEdgePulse
 
 /**
- * Calm deep-navy Matrix Glass cinematic backdrop with subtle falling Matrix streams
- * and balanced gradient scrim for crystal-clear foreground legibility.
+ * Deep Matrix digital-rain & animated fractal lightning cinematic backdrop with always-on
+ * glowing perimeter edge lighting and synchronized storm flash response.
  */
 @Composable
 fun MatrixCinematicBackground(
@@ -83,33 +87,72 @@ fun MatrixCinematicBackground(
     val atmosphericBrush = remember {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF0A1B2E),
+                Color(0xFF010503),
                 BgPrimary,
-                Color(0xFF091B1B)
+                Color(0xFF020B07)
             )
         )
     }
 
     CompositionLocalProvider(LocalIsInCyberBackground provides true) {
-        ProvideSharedAiEdgePulse(idleAlpha = 0.55f) {
-            val aiPulse = rememberAiEdgePulse(idleAlpha = 0.55f)
+        ProvideSharedAiEdgePulse(idleAlpha = 0.78f) {
+            val aiPulse = rememberAiEdgePulse(idleAlpha = 0.78f)
+            val stormFlash = aiPulse.stormFlashIntensity
+            val surging = aiPulse.isActive || stormFlash > 0.14f
+            val screenRimBrush = aiPulse.edgeBrush(EmeraldAccent, CyanPrimary)
+
             Box(
                 modifier = modifier
                     .fillMaxSize()
                     .background(atmosphericBrush)
             ) {
                 if (showMatrixRain) {
-                    Box(modifier = Modifier.fillMaxSize().alpha(0.24f)) {
+                    Box(modifier = Modifier.fillMaxSize().alpha(0.90f)) {
                         com.example.wallpaper.MatrixRain(modifier = Modifier.fillMaxSize())
                     }
                 }
+
+                // Subtle atmospheric emerald/cyan storm glow tint around screen edges
+                if (stormFlash > 0.04f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        EmeraldAccent.copy(alpha = (0.09f * stormFlash).coerceIn(0f, 0.12f))
+                                    )
+                                )
+                            )
+                    )
+                }
+
                 content()
+
+                // Ambient glowing perimeter screen edge lighting (always visible, surges on lightning)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .neonEdgeBloom(
+                            cornerRadius = 0.dp,
+                            primaryAccent = EmeraldAccent,
+                            secondaryAccent = CyanPrimary,
+                            intensity = 0.85f + 0.65f * stormFlash,
+                            isPulsing = surging
+                        )
+                        .border(
+                            width = if (surging) (1.8f * aiPulse.borderWidthScale).coerceAtMost(3.2f).dp else 1.5.dp,
+                            brush = screenRimBrush,
+                            shape = RectangleShape
+                        )
+                )
 
                 if (aiPulse.isActive) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .border(2.dp, CyanPrimary.copy(alpha = 0.55f))
+                            .border(2.5.dp, aiPulse.edgeBrush(CyanPrimary, EmeraldAccent), shape = RectangleShape)
                             .testTag("aiforge_active_edge_pulse_frame")
                     )
                 }
@@ -127,12 +170,19 @@ fun MatrixGlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = remember { RoundedCornerShape(20.dp) }
-    val borderColor = if (accent == OutlineSubtle) OutlineSubtle else accent.copy(alpha = 0.48f)
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
+    val stormFlash = aiPulse.stormFlashIntensity
+    val surging = aiPulse.isActive || stormFlash > 0.16f
+    val primaryRim = if (accent == OutlineSubtle) EmeraldAccent else accent
+    val secondaryRim = if (primaryRim == EmeraldAccent) CyanPrimary else EmeraldAccent
+    val borderBrush = remember(aiPulse, primaryRim, secondaryRim) {
+        aiPulse.edgeBrush(primaryRim, secondaryRim)
+    }
     val surfaceBrush = remember {
         Brush.verticalGradient(
             colors = listOf(
-                SurfaceGlass,
-                BgSecondary.copy(alpha = 0.90f)
+                Color(0x4004160E),
+                Color(0x2E020B07)
             )
         )
     }
@@ -140,8 +190,19 @@ fun MatrixGlassCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .neonEdgeBloom(
+                cornerRadius = 20.dp,
+                primaryAccent = primaryRim,
+                secondaryAccent = secondaryRim,
+                intensity = (if (surging) 1.12f else 0.82f) + 0.35f * stormFlash,
+                isPulsing = surging
+            )
             .clip(shape)
-            .border(1.dp, borderColor, shape)
+            .border(
+                width = if (surging) (1.4f * aiPulse.borderWidthScale).coerceAtMost(2.5f).dp else 1.25.dp,
+                brush = borderBrush,
+                shape = shape
+            )
             .then(
                 if (onClick != null) {
                     Modifier.clickable {
@@ -177,17 +238,28 @@ fun NeonPrimaryButton(
 ) {
     val haptic = LocalHapticFeedback.current
     val shape = remember { RoundedCornerShape(16.dp) }
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.90f)
+    val stormFlash = aiPulse.stormFlashIntensity
     val gradientBrush = remember(enabled) {
         if (enabled) {
-            Brush.horizontalGradient(listOf(CyanPrimary, EmeraldAccent))
+            Brush.horizontalGradient(listOf(EmeraldAccent, CyanPrimary))
         } else {
             Brush.horizontalGradient(
                 listOf(
-                    CyanPrimary.copy(alpha = 0.35f),
-                    EmeraldAccent.copy(alpha = 0.35f)
+                    EmeraldAccent.copy(alpha = 0.35f),
+                    CyanPrimary.copy(alpha = 0.35f)
                 )
             )
         }
+    }
+    val rimBrush = remember(enabled) {
+        Brush.horizontalGradient(
+            listOf(
+                IceWhite.copy(alpha = if (enabled) 0.92f else 0.35f),
+                CyanPrimary.copy(alpha = if (enabled) 0.95f else 0.35f),
+                EmeraldAccent.copy(alpha = if (enabled) 0.95f else 0.35f)
+            )
+        )
     }
 
     Button(
@@ -200,16 +272,28 @@ fun NeonPrimaryButton(
         shape = shape,
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = Color(0xFF04131D),
+            contentColor = Color(0xFF02140B),
             disabledContainerColor = Color.Transparent,
-            disabledContentColor = Color(0xFF04131D).copy(alpha = 0.65f)
+            disabledContentColor = Color(0xFF02140B).copy(alpha = 0.65f)
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .then(
+                if (enabled) {
+                    Modifier.neonEdgeBloom(
+                        cornerRadius = 16.dp,
+                        primaryAccent = EmeraldAccent,
+                        secondaryAccent = CyanPrimary,
+                        intensity = 0.95f + 0.35f * stormFlash,
+                        isPulsing = aiPulse.isActive || stormFlash > 0.16f
+                    )
+                } else Modifier
+            )
             .clip(shape)
             .background(gradientBrush)
+            .border(1.4.dp, rimBrush, shape)
     ) {
         Row(
             modifier = Modifier
@@ -221,7 +305,7 @@ fun NeonPrimaryButton(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = Color(0xFF04131D),
+                    color = Color(0xFF02140B),
                     strokeWidth = 2.4.dp
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -229,14 +313,14 @@ fun NeonPrimaryButton(
                     text = "Working...",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF04131D)
+                    color = Color(0xFF02140B)
                 )
             } else {
                 if (icon != null) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = Color(0xFF04131D),
+                        tint = Color(0xFF02140B),
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -245,7 +329,7 @@ fun NeonPrimaryButton(
                     text = text,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF04131D),
+                    color = Color(0xFF02140B),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -265,6 +349,10 @@ fun GlassOutlinedButton(
 ) {
     val haptic = LocalHapticFeedback.current
     val shape = remember { RoundedCornerShape(16.dp) }
+    val aiPulse = rememberAiEdgePulse(idleAlpha = 0.78f)
+    val secondary = if (accent == EmeraldAccent) CyanPrimary else EmeraldAccent
+    val borderBrush = aiPulse.edgeBrush(accent, secondary)
+
     OutlinedButton(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -273,14 +361,21 @@ fun GlassOutlinedButton(
         },
         enabled = enabled,
         shape = shape,
-        border = BorderStroke(1.dp, OutlineSubtle),
+        border = BorderStroke(1.3.dp, borderBrush),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = SurfaceCard.copy(alpha = 0.85f),
+            containerColor = Color(0x3D04150D),
             contentColor = accent
         ),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .neonEdgeBloom(
+                cornerRadius = 16.dp,
+                primaryAccent = accent,
+                secondaryAccent = secondary,
+                intensity = 0.72f + 0.30f * aiPulse.stormFlashIntensity,
+                isPulsing = aiPulse.isActive
+            )
     ) {
         if (icon != null) {
             Icon(
@@ -293,7 +388,7 @@ fun GlassOutlinedButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            style = backlitTitleStyle(glowColor = accent, blurRadius = 10f, base = MaterialTheme.typography.labelLarge),
             fontWeight = FontWeight.SemiBold,
             color = TextPrimary,
             maxLines = 1,
@@ -323,7 +418,7 @@ fun StatusToggleRow(
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = backlitTitleStyle(glowColor = EmeraldAccent, blurRadius = 10f, base = MaterialTheme.typography.titleSmall),
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -338,7 +433,7 @@ fun StatusToggleRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = BgPrimary,
-                checkedTrackColor = CyanPrimary,
+                checkedTrackColor = EmeraldAccent,
                 uncheckedThumbColor = TextSecondary,
                 uncheckedTrackColor = SurfaceCard,
                 uncheckedBorderColor = OutlineSubtle
@@ -378,16 +473,16 @@ fun StylePresetChips(
                 },
                 shape = RoundedCornerShape(14.dp),
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = CyanPrimary.copy(alpha = 0.20f),
-                    selectedLabelColor = CyanPrimary,
-                    containerColor = SurfaceCard.copy(alpha = 0.78f),
+                    selectedContainerColor = EmeraldAccent.copy(alpha = 0.22f),
+                    selectedLabelColor = EmeraldAccent,
+                    containerColor = Color(0x4204150D),
                     labelColor = TextSecondary
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = isSelected,
                     borderColor = OutlineSubtle,
-                    selectedBorderColor = CyanPrimary.copy(alpha = 0.75f)
+                    selectedBorderColor = EmeraldAccent.copy(alpha = 0.90f)
                 ),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
@@ -415,11 +510,17 @@ fun GenerationOptionsRow(
                 pair.forEach { (label, value) ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = SurfaceCard.copy(alpha = 0.82f),
-                        border = BorderStroke(1.dp, OutlineSubtle),
+                        color = Color(0x4004140D),
+                        border = BorderStroke(1.1.dp, OutlineSubtle),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 56.dp)
+                            .neonEdgeBloom(
+                                cornerRadius = 16.dp,
+                                primaryAccent = EmeraldAccent,
+                                secondaryAccent = CyanPrimary,
+                                intensity = 0.65f
+                            )
                             .clip(RoundedCornerShape(16.dp))
                             .then(
                                 if (onOptionClick != null) {
@@ -445,7 +546,7 @@ fun GenerationOptionsRow(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = value,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = backlitTitleStyle(glowColor = CyanPrimary, blurRadius = 10f, base = MaterialTheme.typography.titleSmall),
                                 color = TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -484,14 +585,15 @@ fun DashboardMetricCard(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = backlitTitleStyle(glowColor = accent, blurRadius = 10f, base = MaterialTheme.typography.labelLarge),
                 color = TextSecondary
             )
             Box(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.16f)),
+                    .background(accent.copy(alpha = 0.18f))
+                    .border(1.dp, accent.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -505,7 +607,7 @@ fun DashboardMetricCard(
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge,
+            style = backlitTitleStyle(glowColor = accent, blurRadius = 12f, base = MaterialTheme.typography.titleLarge),
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
             maxLines = 1,
@@ -533,7 +635,7 @@ fun QuickActionCard(
 ) {
     MatrixGlassCard(
         modifier = modifier.heightIn(min = 104.dp),
-        accent = OutlineSubtle,
+        accent = accent,
         contentPadding = PaddingValues(14.dp),
         onClick = onClick
     ) {
@@ -541,8 +643,8 @@ fun QuickActionCard(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(accent.copy(alpha = 0.16f))
-                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                .background(accent.copy(alpha = 0.18f))
+                .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -555,7 +657,7 @@ fun QuickActionCard(
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = backlitTitleStyle(glowColor = accent, blurRadius = 10f, base = MaterialTheme.typography.titleSmall),
             color = TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

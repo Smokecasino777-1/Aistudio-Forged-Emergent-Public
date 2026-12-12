@@ -152,32 +152,32 @@ data class AiEdgePulseVisuals(
     val activeLabel: String?,
     val stormFlashIntensity: Float = 0f
 ) {
-    fun edgeBrush(primaryAccent: Color = ElectricBlue, secondaryAccent: Color = Crimson): Brush {
+    fun edgeBrush(primaryAccent: Color = EmeraldAccent, secondaryAccent: Color = CyanPrimary): Brush {
         val flash = stormFlashIntensity.coerceIn(0f, 1f)
         return if (isActive || flash > 0.05f) {
             val activePhase = if (isActive) phase else flash
-            val sheen = androidx.compose.ui.graphics.lerp(IceWhite, primaryAccent, (0.35f - 0.25f * flash).coerceIn(0.08f, 0.45f))
+            val sheen = androidx.compose.ui.graphics.lerp(IceWhite, primaryAccent, (0.28f - 0.20f * flash).coerceIn(0.06f, 0.40f))
             val midColor = androidx.compose.ui.graphics.lerp(
                 primaryAccent,
-                if (isActive) secondaryAccent else ElectricCyan,
+                if (isActive) secondaryAccent else EmeraldAccent,
                 activePhase
             )
             val tailAccent = if (isActive) secondaryAccent else ElectricCyan
             Brush.linearGradient(
                 listOf(
-                    primaryAccent.copy(alpha = (0.85f + 0.15f * glowAlpha).coerceIn(0f, 1f)),
+                    primaryAccent.copy(alpha = (0.90f + 0.10f * glowAlpha).coerceIn(0f, 1f)),
                     sheen,
                     midColor.copy(alpha = 1f),
-                    tailAccent.copy(alpha = (0.82f + 0.18f * (1f - activePhase)).coerceIn(0f, 1f))
+                    tailAccent.copy(alpha = (0.86f + 0.14f * (1f - activePhase)).coerceIn(0f, 1f))
                 )
             )
         } else {
-            val midRim = androidx.compose.ui.graphics.lerp(primaryAccent, IceWhite, 0.28f)
+            val midRim = androidx.compose.ui.graphics.lerp(primaryAccent, IceWhite, 0.30f)
             Brush.linearGradient(
                 listOf(
-                    primaryAccent.copy(alpha = glowAlpha.coerceIn(0.55f, 1f)),
-                    midRim.copy(alpha = (glowAlpha * 0.92f).coerceIn(0.45f, 0.96f)),
-                    secondaryAccent.copy(alpha = (glowAlpha * 0.78f).coerceIn(0.35f, 0.92f))
+                    primaryAccent.copy(alpha = glowAlpha.coerceIn(0.68f, 1f)),
+                    midRim.copy(alpha = (glowAlpha * 0.94f).coerceIn(0.55f, 0.98f)),
+                    secondaryAccent.copy(alpha = (glowAlpha * 0.84f).coerceIn(0.45f, 0.94f))
                 )
             )
         }
@@ -192,7 +192,7 @@ val LocalSharedAiEdgePulse = compositionLocalOf<AiEdgePulseVisuals?> { null }
 
 @Composable
 fun ProvideSharedAiEdgePulse(
-    idleAlpha: Float = 0.78f,
+    idleAlpha: Float = 0.84f,
     content: @Composable () -> Unit
 ) {
     val visuals = computeAiEdgePulse(idleAlpha = idleAlpha)
@@ -202,7 +202,7 @@ fun ProvideSharedAiEdgePulse(
 }
 
 @Composable
-fun rememberAiEdgePulse(idleAlpha: Float = 0.78f): AiEdgePulseVisuals {
+fun rememberAiEdgePulse(idleAlpha: Float = 0.84f): AiEdgePulseVisuals {
     val shared = LocalSharedAiEdgePulse.current
     if (shared != null) {
         return remember(shared, idleAlpha) {
@@ -218,7 +218,7 @@ fun rememberAiEdgePulse(idleAlpha: Float = 0.78f): AiEdgePulseVisuals {
 }
 
 @Composable
-private fun computeAiEdgePulse(idleAlpha: Float = 0.78f): AiEdgePulseVisuals {
+private fun computeAiEdgePulse(idleAlpha: Float = 0.84f): AiEdgePulseVisuals {
     val isActive by AiForgeEdgePulseController.isAiPulsing.collectAsState()
     val activeLabel by AiForgeEdgePulseController.activeLabel.collectAsState()
     val stormSnapshot by StormEdgePulseSync.snapshot.collectAsState()
@@ -230,7 +230,7 @@ private fun computeAiEdgePulse(idleAlpha: Float = 0.78f): AiEdgePulseVisuals {
 
     if (!isActive) {
         val syncedAlpha = (idleAlpha + (1f - idleAlpha) * stormFlash).coerceIn(0f, 1f)
-        val syncedWidth = 1f + 0.85f * stormFlash
+        val syncedWidth = 1f + 0.95f * stormFlash
         return AiEdgePulseVisuals(
             isActive = false,
             phase = stormFlash,
@@ -262,8 +262,8 @@ private fun computeAiEdgePulse(idleAlpha: Float = 0.78f): AiEdgePulseVisuals {
         ),
         label = "edge_pulse_phase"
     )
-    val glowAlpha = (0.78f + 0.22f * maxOf(phase, stormFlash)).coerceIn(0f, 1f)
-    val widthScale = 1.40f + 0.50f * maxOf(phase, stormFlash)
+    val glowAlpha = (0.82f + 0.18f * maxOf(phase, stormFlash)).coerceIn(0f, 1f)
+    val widthScale = 1.45f + 0.55f * maxOf(phase, stormFlash)
 
     return AiEdgePulseVisuals(
         isActive = true,
@@ -276,27 +276,27 @@ private fun computeAiEdgePulse(idleAlpha: Float = 0.78f): AiEdgePulseVisuals {
 }
 
 /**
- * Paints a vivid dual-layer outer neon bloom halo behind rounded glass cards, tabs, and bars.
+ * Paints a vivid dual-layer outer neon bloom halo behind rounded glass cards, tabs, buttons, and rims.
  * Uses drawWithCache to avoid re-allocating gradient brushes and strokes on every frame.
  */
 fun Modifier.neonEdgeBloom(
     cornerRadius: Dp = 18.dp,
-    primaryAccent: Color = ElectricBlue,
-    secondaryAccent: Color = Crimson,
-    intensity: Float = 0.85f,
+    primaryAccent: Color = EmeraldAccent,
+    secondaryAccent: Color = CyanPrimary,
+    intensity: Float = 0.92f,
     isPulsing: Boolean = false
 ): Modifier = drawWithCache {
     val cr = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx())
-    val outerStroke = Stroke(width = (if (isPulsing) 10.dp else 6.dp).toPx())
-    val midStroke = Stroke(width = (if (isPulsing) 4.5.dp else 2.8.dp).toPx())
-    val outerAlpha = ((if (isPulsing) 0.22f else 0.12f) * intensity).coerceIn(0f, 0.34f)
-    val midAlpha = ((if (isPulsing) 0.40f else 0.24f) * intensity).coerceIn(0f, 0.52f)
+    val outerStroke = Stroke(width = (if (isPulsing) 12.dp else 7.5.dp).toPx())
+    val midStroke = Stroke(width = (if (isPulsing) 5.2.dp else 3.2.dp).toPx())
+    val outerAlpha = ((if (isPulsing) 0.28f else 0.16f) * intensity).coerceIn(0f, 0.42f)
+    val midAlpha = ((if (isPulsing) 0.48f else 0.30f) * intensity).coerceIn(0f, 0.62f)
 
     val outerBrush = Brush.linearGradient(
         colors = listOf(
             primaryAccent.copy(alpha = outerAlpha),
-            secondaryAccent.copy(alpha = outerAlpha * 0.90f),
-            ElectricCyan.copy(alpha = outerAlpha)
+            secondaryAccent.copy(alpha = outerAlpha * 0.92f),
+            EmeraldAccent.copy(alpha = outerAlpha)
         ),
         start = Offset.Zero,
         end = Offset(size.width, size.height)
@@ -304,8 +304,8 @@ fun Modifier.neonEdgeBloom(
     val midBrush = Brush.linearGradient(
         colors = listOf(
             primaryAccent.copy(alpha = midAlpha),
-            IceWhite.copy(alpha = midAlpha * 0.60f),
-            secondaryAccent.copy(alpha = midAlpha * 0.92f)
+            IceWhite.copy(alpha = midAlpha * 0.55f),
+            secondaryAccent.copy(alpha = midAlpha * 0.95f)
         ),
         start = Offset.Zero,
         end = Offset(size.width, size.height)
@@ -326,17 +326,17 @@ fun Modifier.neonEdgeBloom(
 }
 
 /**
- * Produces a luminous backlit text shadow style so screen & card titles stay razor-sharp
- * over translucent glass panels with passing electric rain glyphs and lightning bolts underneath.
+ * Produces a high-contrast backlit text shadow style so screen & card titles stay razor-sharp
+ * over clear transparent glass panels with passing Matrix green rain glyphs and lightning bolts underneath.
  */
 fun backlitTitleStyle(
-    glowColor: Color = ElectricBlue,
-    blurRadius: Float = 16f,
+    glowColor: Color = EmeraldAccent,
+    blurRadius: Float = 14f,
     base: TextStyle = TextStyle.Default
 ): TextStyle = base.copy(
     shadow = Shadow(
-        color = glowColor.copy(alpha = 0.86f),
-        offset = Offset.Zero,
+        color = androidx.compose.ui.graphics.lerp(Color(0xF2010604), glowColor, 0.28f),
+        offset = Offset(0f, 1.2f),
         blurRadius = blurRadius
     )
 )

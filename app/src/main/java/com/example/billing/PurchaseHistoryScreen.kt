@@ -64,6 +64,7 @@ import com.example.ui.theme.CyberBackground
 import com.example.ui.theme.CyberBorder
 import com.example.ui.theme.CyberSurface
 import com.example.ui.theme.CyberSurfaceVariant
+import com.example.ui.theme.EmeraldAccent
 import com.example.ui.theme.NeonAmber
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.NeonLime
@@ -73,6 +74,9 @@ import com.example.ui.theme.NeonViolet
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.backlitTitleStyle
+import com.example.ui.theme.neonEdgeBloom
+import com.example.ui.theme.rememberAiEdgePulse
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -127,6 +131,7 @@ fun PurchaseHistoryScreen(
                     Column {
                         Text(
                             text = "BILLING & USAGE LEDGER",
+                            style = backlitTitleStyle(glowColor = EmeraldAccent, blurRadius = 14f),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
@@ -163,22 +168,24 @@ fun PurchaseHistoryScreen(
             // Vico 30-Day Daily Credit Consumption Bar Chart
             BillingDailyCreditBarChart()
 
+            val aiPulse = rememberAiEdgePulse(idleAlpha = 0.80f)
             // Category Tab Selector
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = CyberSurface,
+                containerColor = Color(0x4204150D),
                 contentColor = NeonCyan,
                 indicator = { tabPositions ->
                     TabRowDefaults.Indicator(
                         Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = NeonCyan,
+                        color = EmeraldAccent,
                         height = 3.dp
                     )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .neonEdgeBloom(cornerRadius = 10.dp, primaryAccent = EmeraldAccent, secondaryAccent = NeonCyan, intensity = 0.72f)
                     .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, CyberBorder, RoundedCornerShape(10.dp))
+                    .border(1.2.dp, aiPulse.edgeBrush(EmeraldAccent, NeonCyan), RoundedCornerShape(10.dp))
             ) {
                 Tab(
                     selected = selectedTab == 0,
@@ -288,10 +295,17 @@ fun PurchaseHistoryScreen(
                 } else {
                     purchases.forEach { order ->
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = CyberSurface),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .neonEdgeBloom(
+                                    cornerRadius = 12.dp,
+                                    primaryAccent = if (order.firestoreSynced) NeonLime else EmeraldAccent,
+                                    secondaryAccent = NeonCyan,
+                                    intensity = 0.72f
+                                ),
+                            colors = CardDefaults.cardColors(containerColor = Color(0x4004140D)),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, if (order.firestoreSynced) NeonLime.copy(alpha = 0.6f) else CyberBorder)
+                            border = BorderStroke(1.2.dp, if (order.firestoreSynced) NeonLime.copy(alpha = 0.75f) else CyberBorder)
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
@@ -411,10 +425,17 @@ private fun CreditTransactionCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface),
+        modifier = modifier
+            .fillMaxWidth()
+            .neonEdgeBloom(
+                cornerRadius = 12.dp,
+                primaryAccent = categoryColor,
+                secondaryAccent = EmeraldAccent,
+                intensity = 0.72f
+            ),
+        colors = CardDefaults.cardColors(containerColor = Color(0x4004140D)),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (tx.isSyncedToCloud) categoryColor.copy(alpha = 0.4f) else CyberBorder)
+        border = BorderStroke(1.2.dp, if (tx.isSyncedToCloud) categoryColor.copy(alpha = 0.70f) else CyberBorder)
     ) {
         Row(
             modifier = Modifier
